@@ -33,7 +33,7 @@ function AboutTrama() {
                 Quem somos
               </p>
               <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-6xl">
-                História que se tece em comunidade.
+                Tecendo histórias
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed">
                 Trama é um tecido cultural. São linhas que se conectam, é a comunidade que resiste e a história que a
