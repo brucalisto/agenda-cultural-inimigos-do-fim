@@ -36,8 +36,8 @@ function AboutTrama() {
                 Cultura que se tece em comunidade.
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed">
-                Trama é uma rede cultural nascida no litoral. É fio que vira tecido, gente que se
-                articula e história que a gente escreve em conjunto.
+                Trama é um tecido cultural. É fio que conecta, gente que se articula e história que a
+                gente faz em coletivo.
               </p>
             </div>
             <img
