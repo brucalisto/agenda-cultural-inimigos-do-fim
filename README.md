@@ -1,10 +1,10 @@
-# Agenda Cultural - Inimigos do Fim
+# Trama | Agenda Cultural
 
 .
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://agenda-cultural-inimigos-do-fim.lovable.app
+**Public installation before the Trama rebrand**: https://agenda-cultural-inimigos-do-fim.lovable.app
 
 ## Build with Lovable
 
@@ -24,3 +24,7 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Vercel brand preview
+
+Use the Vercel Nitro preset with `VERCEL=1` and build with `TRAMA_DESIGN_PREVIEW=1 bun run build`. The visual preview does not connect to a database, accept writes, or expose admin/webhook endpoints. Do not use it for account or integrations testing. Production backend and secret configuration are separate.

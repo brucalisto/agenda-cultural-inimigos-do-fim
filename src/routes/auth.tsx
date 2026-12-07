@@ -151,7 +151,7 @@ function AuthPage() {
             Cultura que conecta territórios
           </p>
           <h1 className="max-w-xl font-serif text-6xl font-semibold leading-[0.95] tracking-tight xl:text-7xl">
-            Inimigos do Fim
+            Trama
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-[#fff8e9]/85">
             Encontros, arte e movimento reunidos em uma agenda feita coletivamente.
@@ -162,11 +162,11 @@ function AuthPage() {
           <div className="rounded-[2rem] border border-white/40 bg-[#fffaf0]/95 p-6 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-9">
             <div className="mb-8">
               <div className="mb-6 flex items-center gap-3 lg:hidden">
-                <span className="grid size-11 place-items-center rounded-full bg-[#9f3d25] text-[#fff8e9] shadow-md">
+                <span className="grid size-11 place-items-center rounded-full bg-[#a52f2c] text-[#fff8e9] shadow-md">
                   <LockKeyhole className="size-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="font-serif text-xl font-bold text-[#312820]">Inimigos do Fim</p>
+                  <p className="font-serif text-xl font-bold text-[#27241f]">Trama</p>
                   <p className="text-xs uppercase tracking-[0.16em] text-[#805d3b]">
                     Agenda cultural
                   </p>
@@ -177,7 +177,7 @@ function AuthPage() {
                 <button
                   type="button"
                   onClick={returnToLogin}
-                  className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8f3925] transition-colors hover:text-[#632719] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9f3d25] focus-visible:ring-offset-2"
+                  className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8f3925] transition-colors hover:text-[#632719] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a52f2c] focus-visible:ring-offset-2"
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                   Voltar para o login
@@ -199,7 +199,7 @@ function AuthPage() {
                 role="status"
               >
                 <Mail className="mb-4 size-7 text-[#8f3925]" aria-hidden="true" />
-                <h3 className="font-semibold text-[#312820]">Confira sua caixa de entrada</h3>
+                <h3 className="font-semibold text-[#27241f]">Confira sua caixa de entrada</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#6e6258]">
                   Se <strong>{email}</strong> estiver cadastrado, enviaremos um link para criar uma
                   nova senha. Confira também a pasta de spam.
@@ -207,7 +207,7 @@ function AuthPage() {
                 <Button
                   type="button"
                   onClick={returnToLogin}
-                  className="mt-5 w-full bg-[#9f3d25] text-white hover:bg-[#84301f]"
+                  className="mt-5 w-full bg-[#a52f2c] text-white hover:bg-[#84301f]"
                 >
                   Voltar para o login
                 </Button>
@@ -265,7 +265,7 @@ function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setMode("forgot")}
-                    className="text-sm font-semibold text-[#8f3925] underline-offset-4 transition-colors hover:text-[#632719] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9f3d25] focus-visible:ring-offset-2"
+                    className="text-sm font-semibold text-[#8f3925] underline-offset-4 transition-colors hover:text-[#632719] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a52f2c] focus-visible:ring-offset-2"
                   >
                     Esqueci minha senha
                   </button>
@@ -277,7 +277,7 @@ function AuthPage() {
             )}
           </div>
           <p className="mt-5 text-center text-xs text-white/75 drop-shadow-md">
-            Painel de gestão da Agenda Cultural Inimigos do Fim
+            Painel de gestão da Agenda Cultural da Trama
           </p>
         </section>
       </div>
@@ -368,7 +368,7 @@ function PasswordField({
           onClick={onToggleVisibility}
           disabled={disabled}
           aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-          className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-[#7b6d61] transition-colors hover:bg-[#efe4d5] hover:text-[#8f3925] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9f3d25] disabled:opacity-50"
+          className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-[#7b6d61] transition-colors hover:bg-[#efe4d5] hover:text-[#8f3925] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a52f2c] disabled:opacity-50"
         >
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>
@@ -387,7 +387,7 @@ function SubmitButton({ loading, loadingLabel, children }: SubmitButtonProps) {
   return (
     <Button
       type="submit"
-      className="h-12 w-full rounded-xl bg-[#9f3d25] font-semibold text-white shadow-lg shadow-[#6e2415]/15 transition-all hover:-translate-y-0.5 hover:bg-[#84301f] hover:shadow-xl disabled:translate-y-0"
+      className="h-12 w-full rounded-xl bg-[#a52f2c] font-semibold text-white shadow-lg shadow-[#6e2415]/15 transition-all hover:-translate-y-0.5 hover:bg-[#84301f] hover:shadow-xl disabled:translate-y-0"
       disabled={loading}
     >
       {loading && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}

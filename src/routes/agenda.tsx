@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
   Ticket,
   X,
 } from "lucide-react";
+import { EcosystemFooter, EcosystemHeader } from "@/components/community/EcosystemHeader";
 import { Button } from "@/components/ui/button";
 import {
   Carousel,
@@ -44,7 +45,7 @@ import {
   todayEventDateKey,
 } from "@/lib/event-datetime";
 
-export const Route = createFileRoute("/agenda")({ component: PublicAgenda });
+export const Route = createFileRoute("/agenda")({ head: () => ({ meta: [{ title: "Agenda Cultural | Trama" }] }), component: PublicAgenda });
 
 type EventItem = {
   id: string;
@@ -623,14 +624,28 @@ function PublicAgenda() {
   };
 
   return (
-    <main className="min-h-screen bg-[#fffdf8] text-[#292620]">
-      <section className="bg-[#171310]">
-        <img src="/agenda-banner.webp" alt="Inimigos do Fim — Cultura acontecendo agora" className="mx-auto h-auto w-full max-w-[2048px]" />
+    <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
+      <EcosystemHeader />
+      <main>
+      <section className="overflow-hidden bg-[#20483d] text-[#fff7e8]">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.22em] text-[#f2c24f]">Rede cultural do litoral</p>
+            <h1 className="mt-3 font-serif text-6xl font-bold leading-none tracking-tight sm:text-7xl lg:text-8xl">Trama</h1>
+            <p className="mt-4 font-serif text-2xl sm:text-3xl">Cultura que se tece em comunidade.</p>
+            <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-[#fff7e8]/90">Encontre eventos, conheça artistas e coletivos, e descubra quem você pode chamar para criar junto.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <a href="#programacao" className="rounded-xl bg-[#f2c24f] px-5 py-3 font-bold text-[#27241f] hover:bg-[#fff7e8]">Explorar programação</a>
+              <Link to="/quem-somos" className="font-semibold underline decoration-[#f2c24f] underline-offset-4">Conheça a Trama</Link>
+            </div>
+          </div>
+          <img src="/trama-tracado.svg" width={544} height={360} alt="" className="mx-auto max-h-56 w-full max-w-md md:max-h-none" />
+        </div>
       </section>
 
       <FeaturedEvents events={featured} onSelect={setSelected} />
 
-      <section className="border-b border-[#e2d6c5] bg-white px-5 py-8 sm:py-10">
+      <section id="programacao" className="scroll-mt-24 border-b border-[#e2d6c5] bg-white px-5 py-8 sm:py-10">
         <div className="mx-auto max-w-7xl space-y-4">
           <div>
             <p className="text-xs font-black uppercase tracking-[.22em] text-[#a43a28]">Encontre sua próxima experiência</p>
@@ -789,6 +804,8 @@ function PublicAgenda() {
           ) : null}
         </DialogContent>
       </Dialog>
-    </main>
+      </main>
+      <EcosystemFooter />
+    </div>
   );
 }

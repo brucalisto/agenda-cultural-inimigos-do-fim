@@ -39,6 +39,7 @@ import { Route as NotificationPreferencesRouteImport } from './routes/notificati
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as PublishedRouteImport } from './routes/published'
+import { Route as QuemSomosRouteImport } from './routes/quem-somos'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SearchRouteImport } from './routes/search'
@@ -211,6 +212,11 @@ const PublishedRoute = PublishedRouteImport.update({
   path: '/published',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuemSomosRoute = QuemSomosRouteImport.update({
+  id: '/quem-somos',
+  path: '/quem-somos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/people': typeof PeopleRouteWithChildren
   '/published': typeof PublishedRoute
+  '/quem-somos': typeof QuemSomosRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -404,6 +411,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/people': typeof PeopleRouteWithChildren
   '/published': typeof PublishedRoute
+  '/quem-somos': typeof QuemSomosRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -458,6 +466,7 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/people': typeof PeopleRouteWithChildren
   '/published': typeof PublishedRoute
+  '/quem-somos': typeof QuemSomosRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -513,6 +522,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/people'
     | '/published'
+    | '/quem-somos'
     | '/review'
     | '/rules'
     | '/search'
@@ -566,6 +576,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/people'
     | '/published'
+    | '/quem-somos'
     | '/review'
     | '/rules'
     | '/search'
@@ -619,6 +630,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/people'
     | '/published'
+    | '/quem-somos'
     | '/review'
     | '/rules'
     | '/search'
@@ -673,6 +685,7 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   PeopleRoute: typeof PeopleRouteWithChildren
   PublishedRoute: typeof PublishedRoute
+  QuemSomosRoute: typeof QuemSomosRoute
   ReviewRoute: typeof ReviewRoute
   RulesRoute: typeof RulesRoute
   SearchRoute: typeof SearchRoute
@@ -904,6 +917,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublishedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quem-somos': {
+      id: '/quem-somos'
+      path: '/quem-somos'
+      fullPath: '/quem-somos'
+      preLoaderRoute: typeof QuemSomosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/review': {
       id: '/review'
       path: '/review'
@@ -1130,6 +1150,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   PeopleRoute: PeopleRouteWithChildren,
   PublishedRoute: PublishedRoute,
+  QuemSomosRoute: QuemSomosRoute,
   ReviewRoute: ReviewRoute,
   RulesRoute: RulesRoute,
   SearchRoute: SearchRoute,

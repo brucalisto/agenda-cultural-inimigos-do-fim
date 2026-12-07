@@ -46,6 +46,28 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1") {
+      const url = new URL(request.url);
+      const read = request.method === "GET" || request.method === "HEAD";
+      // Use an empty calendar during design review; never query the live data plane.
+      if (read && url.pathname === "/api/public/events") {
+        return Response.json({ events: [] }, { headers: { "cache-control": "no-store" } });
+      }
+      if (read && url.pathname === "/") {
+        return Response.redirect(new URL("/agenda", url), 302);
+      }
+      const pages = new Set([
+        "/agenda",
+        "/quem-somos",
+        "/community",
+        "/people",
+        "/marketplace",
+        "/tools",
+      ]);
+      if (!read || !pages.has(url.pathname.replace(/\/$/, ""))) {
+        return new Response("Indisponível na prévia visual.", { status: 503 });
+      }
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

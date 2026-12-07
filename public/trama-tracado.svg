@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 544 360">
+  <defs>
+    <pattern id="grain" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#20483d" opacity=".12"/></pattern>
+    <clipPath id="panel"><rect x="8" y="8" width="528" height="344" rx="42"/></clipPath>
+  </defs>
+  <g clip-path="url(#panel)">
+    <path fill="#fff7e8" d="M8 8h528v344H8z"/>
+    <path fill="url(#grain)" d="M8 8h528v344H8z"/>
+    <circle cx="393" cy="110" r="69" fill="#f2c24f"/>
+    <path fill="#dfe7d9" d="M-12 207c83-38 128-25 203 5s176 42 373-64v221H-12z"/>
+    <g fill="none" stroke-width="6" opacity=".48">
+      <path stroke="#20483d" d="M-16 250c117-50 167 11 259 15s176-27 321-99"/>
+      <path stroke="#20483d" d="M-16 270c117-50 167 11 259 15s176-27 321-99"/>
+      <path stroke="#20483d" d="M-16 290c117-50 167 11 259 15s176-27 321-99"/>
+      <path stroke="#20483d" d="M-16 310c117-50 167 11 259 15s176-27 321-99"/>
+    </g>
+    <g fill="none" stroke-linecap="round" stroke-width="15">
+      <path stroke="#a52f2c" d="M38 280c55-84 124-172 191-161 49 8 79 100 134 97 49-3 94-73 133-126"/>
+      <path stroke="#20483d" d="M35 123c64-36 112 73 177 87 70 15 100-71 151-69 60 2 86 70 132 99"/>
+      <path stroke="#f2c24f" d="M38 207c56 20 121-17 175-48 55-32 76 48 132 89 36 27 106-4 151-27"/>
+      <path stroke="#fff7e8" stroke-width="22" d="M205 118c12-2 24 0 34 7"/>
+      <path stroke="#a52f2c" d="M205 118c12-2 24 0 34 7"/>
+      <path stroke="#fff7e8" stroke-width="21" d="M367 142c12 1 24 6 34 14"/>
+      <path stroke="#20483d" d="M367 142c12 1 24 6 34 14"/>
+    </g>
+  </g>
+</svg>

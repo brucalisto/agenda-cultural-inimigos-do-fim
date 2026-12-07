@@ -8,10 +8,10 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Autorizar integração | Inimigos do Fim" },
-      { name: "description", content: "Autorize um agente a acessar a Agenda Cultural Inimigos do Fim." },
-      { property: "og:title", content: "Autorizar integração | Inimigos do Fim" },
-      { property: "og:description", content: "Autorize um agente a acessar a Agenda Cultural Inimigos do Fim." },
+      { title: "Autorizar integração | Trama" },
+      { name: "description", content: "Autorize um agente a acessar a Agenda Cultural da Trama." },
+      { property: "og:title", content: "Autorizar integração | Trama" },
+      { property: "og:description", content: "Autorize um agente a acessar a Agenda Cultural da Trama." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -77,7 +77,7 @@ function ConsentPage() {
         <span className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
           <ShieldCheck className="size-6" aria-hidden="true" />
         </span>
-        <p className="mt-6 text-sm font-semibold text-primary">Agenda Cultural - Inimigos do Fim</p>
+        <p className="mt-6 text-sm font-semibold text-primary">Agenda Cultural da Trama</p>
         <h1 className="mt-2 text-3xl font-bold">Conectar {clientName} à sua conta?</h1>
         <p className="mt-4 leading-relaxed text-muted-foreground">
           Esta conexão poderá consultar, pesquisar e atualizar eventos conforme as permissões da sua conta.

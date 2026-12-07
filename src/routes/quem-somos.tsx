@@ -1,0 +1,82 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { EcosystemFooter, EcosystemHeader } from "@/components/community/EcosystemHeader";
+
+export const Route = createFileRoute("/quem-somos")({
+  head: () => ({ meta: [{ title: "Quem somos | Trama" }] }),
+  component: AboutTrama,
+});
+
+const pilares = [
+  {
+    title: "Fios que se encontram",
+    text: "Artistas, coletivos e quem contrata encontram aqui um espaço para conhecer trabalhos, divulgar eventos e abrir caminhos juntos.",
+  },
+  {
+    title: "Gente que se articula",
+    text: "Fortalecer a cultura também é compartilhar saberes, fazer circular oportunidades e dar sustentação a quem cria.",
+  },
+  {
+    title: "Histórias que a gente escreve",
+    text: "Cada encontro e cada trabalho ajuda a contar a história viva da nossa região. Nenhuma linguagem artística fica de fora.",
+  },
+];
+
+function AboutTrama() {
+  return (
+    <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
+      <EcosystemHeader />
+      <main>
+        <section className="bg-[#20483d] text-[#fff7e8]">
+          <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.22em] text-[#f2c24f]">
+                Quem somos
+              </p>
+              <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-6xl">
+                Cultura que se tece em comunidade.
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed">
+                Trama é uma rede cultural nascida no litoral. É fio que vira tecido, gente que se
+                articula e história que a gente escreve em conjunto.
+              </p>
+            </div>
+            <img
+              src="/trama-tracado.svg"
+              width={544}
+              height={360}
+              alt=""
+              className="mx-auto max-h-56 w-full max-w-md md:max-h-none"
+            />
+          </div>
+        </section>
+        <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
+          <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {pilares.map(({ title, text }, index) => (
+              <article key={title} className="rounded-2xl border border-[#e0d3bf] bg-white p-6">
+                <p className="text-sm font-bold text-[#a52f2c]">0{index + 1}</p>
+                <h3 className="mt-2 font-serif text-2xl font-bold">{title}</h3>
+                <p className="mt-3 leading-relaxed">{text}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-9 max-w-3xl">
+            <h2 className="font-serif text-3xl font-bold">Em que a gente acredita</h2>
+            <p className="mt-3 leading-relaxed">
+              Valorizamos as culturas caiçara, afro-brasileira e indígena e acolhemos todas as
+              linguagens artísticas. Defendemos a democracia e a diversidade. Discordâncias são
+              bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
+            </p>
+            <Link
+              to="/community"
+              className="mt-6 inline-flex rounded-xl bg-[#a52f2c] px-5 py-3 font-bold text-white hover:bg-[#922824]"
+            >
+              Conhecer a comunidade
+            </Link>
+          </div>
+        </section>
+      </main>
+      <EcosystemFooter />
+    </div>
+  );
+}

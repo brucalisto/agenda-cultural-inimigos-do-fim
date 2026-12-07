@@ -106,7 +106,7 @@ function MarketplacePage() {
   const hasFilters = Boolean(query || type || category || city || favoritesOnly);
 
   return (
-    <div className="min-h-screen bg-[#fffaf3] text-[#351810]">
+    <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
       <EcosystemHeader />
       <main>
         <section className="bg-[#d86132] px-4 py-14 text-white">
@@ -121,18 +121,18 @@ function MarketplacePage() {
                   Descubra, valorize e contrate quem cria.
                 </h1>
               </div>
-              <div className="rounded-3xl bg-[#351810] p-6">
-                <Wrench className="text-[#ffc857]" />
-                <h2 className="mt-3 text-2xl font-black">Ferramentas Inimigos do Fim</h2>
+              <div className="rounded-3xl bg-[#27241f] p-6">
+                <Wrench className="text-[#f2c24f]" />
+                <h2 className="mt-3 text-2xl font-black">Ferramentas da Trama</h2>
                 <p className="mt-2 text-[#f1d5c7]">
                   Produtos e soluções oficiais ficam em uma vitrine separada.
                 </p>
-                <Link to="/tools" className="mt-4 inline-block font-bold text-[#ffc857]">
+                <Link to="/tools" className="mt-4 inline-block font-bold text-[#f2c24f]">
                   Conhecer ferramentas →
                 </Link>
               </div>
             </div>
-            <div className="mt-8 flex max-w-3xl gap-3 rounded-2xl bg-white p-3 text-[#351810]">
+            <div className="mt-8 flex max-w-3xl gap-3 rounded-2xl bg-white p-3 text-[#27241f]">
               <Search aria-hidden="true" />
               <label htmlFor="marketplace-search" className="sr-only">
                 Buscar no marketplace
@@ -168,7 +168,7 @@ function MarketplacePage() {
                   setFavoritesOnly((current) => !current);
                 }}
                 aria-pressed={favoritesOnly}
-                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold ${favoritesOnly ? "border-[#9f3d25] bg-[#9f3d25] text-white" : "border-[#d8bca8] text-[#755348]"}`}
+                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold ${favoritesOnly ? "border-[#a52f2c] bg-[#a52f2c] text-white" : "border-[#d8bca8] text-[#755348]"}`}
               >
                 <Heart className={`size-4 ${favoritesOnly ? "fill-current" : ""}`} />
                 Favoritos
@@ -181,7 +181,7 @@ function MarketplacePage() {
               </Link>
               <Link
                 to="/marketplace-new"
-                className="rounded-xl border border-[#9f3d25] px-4 py-2 text-sm font-bold text-[#9f3d25]"
+                className="rounded-xl border border-[#a52f2c] px-4 py-2 text-sm font-bold text-[#a52f2c]"
               >
                 Divulgar meu trabalho
               </Link>
@@ -238,7 +238,7 @@ function MarketplacePage() {
                   setCity("");
                   setFavoritesOnly(false);
                 }}
-                className="rounded-xl px-3 text-sm font-bold text-[#9f3d25]"
+                className="rounded-xl px-3 text-sm font-bold text-[#a52f2c]"
               >
                 Limpar
               </button>
@@ -258,7 +258,7 @@ function MarketplacePage() {
                   onClick={() => void toggleFavorite(item.id)}
                   aria-label={favorites.has(item.id) ? `Remover ${item.title} dos favoritos` : `Salvar ${item.title} nos favoritos`}
                   aria-pressed={favorites.has(item.id)}
-                  className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-full bg-white/95 text-[#9f3d25] shadow-md backdrop-blur"
+                  className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-full bg-white/95 text-[#a52f2c] shadow-md backdrop-blur"
                 >
                   <Heart className={`size-5 ${favorites.has(item.id) ? "fill-current" : ""}`} />
                 </button>
@@ -275,15 +275,15 @@ function MarketplacePage() {
                       className="aspect-video w-full object-cover"
                     />
                   ) : (
-                    <span className="grid aspect-video place-items-center bg-[#f4e6d7] text-[#9f3d25]">
+                    <span className="grid aspect-video place-items-center bg-[#f1e4d1] text-[#a52f2c]">
                       <Image className="size-10" aria-hidden="true" />
                     </span>
                   )}
                   <div className="p-6">
-                    <span className="text-xs font-bold uppercase text-[#9f3d25]">
+                    <span className="text-xs font-bold uppercase text-[#a52f2c]">
                       {item.category || typeLabels[item.listing_type] || item.listing_type}
                     </span>
-                    <h3 className="mt-2 text-xl font-black group-hover:text-[#9f3d25]">
+                    <h3 className="mt-2 text-xl font-black group-hover:text-[#a52f2c]">
                       {item.title}
                     </h3>
                     <p className="mt-2 line-clamp-3 text-[#755348]">{item.description}</p>
@@ -296,7 +296,7 @@ function MarketplacePage() {
                         {item.city}
                       </p>
                     ) : null}
-                    <span className="mt-5 block rounded-xl bg-[#9f3d25] px-4 py-2 text-center font-bold text-white">
+                    <span className="mt-5 block rounded-xl bg-[#a52f2c] px-4 py-2 text-center font-bold text-white">
                       Ver detalhes
                     </span>
                   </div>
@@ -325,14 +325,14 @@ function MarketplacePage() {
                       setCity("");
                       setFavoritesOnly(false);
                     }}
-                    className="mt-5 rounded-xl border border-[#9f3d25] px-5 py-3 font-bold text-[#9f3d25]"
+                    className="mt-5 rounded-xl border border-[#a52f2c] px-5 py-3 font-bold text-[#a52f2c]"
                   >
                     Limpar filtros
                   </button>
                 ) : (
                   <Link
                     to="/marketplace-new"
-                    className="mt-5 inline-block rounded-xl bg-[#9f3d25] px-5 py-3 font-bold text-white"
+                    className="mt-5 inline-block rounded-xl bg-[#a52f2c] px-5 py-3 font-bold text-white"
                   >
                     Publicar o primeiro anúncio
                   </Link>
