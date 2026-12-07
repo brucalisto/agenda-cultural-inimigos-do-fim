@@ -26,7 +26,7 @@ function AboutTrama() {
     <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
       <EcosystemHeader />
       <main>
-        <section className="bg-[#20483d] text-[#fff7e8]">
+        <section className="bg-[#a52f2c] text-[#fff7e8]">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.22em] text-[#f2c24f]">
