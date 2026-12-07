@@ -36,7 +36,7 @@ function AboutTrama() {
                 História que se tece em comunidade.
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed">
-                Trama é um tecido cultural. É fio que conecta, gente que se articula e história que a
+                Trama é um tecido cultural. São linhas que se conectam, gente que se articula e história que a
                 gente faz em coletivo.
               </p>
             </div>
