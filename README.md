@@ -1,5 +1,9 @@
 # Trama | Agenda Cultural
 
+- **Código-fonte:** [GitHub do Trama](https://github.com/brucalisto/agenda-cultural-inimigos-do-fim).
+- **Vercel:** [Prévia visual pública](https://trama-cultural.vercel.app/agenda), sem conexão com o banco novo.
+
+
 .
 
 This project was built with [Lovable](https://lovable.dev).
