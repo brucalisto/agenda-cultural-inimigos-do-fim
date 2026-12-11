@@ -38,8 +38,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { legacyNotionImportStatus } from "@/lib/feed-sources.functions";
-import { importLegacyNotionAgenda } from "@/lib/feed.functions";
 import { categoryIllustration } from "@/lib/category-illustrations";
 import {
   eventDateKey,
@@ -274,7 +272,6 @@ function PublishedPage() {
   const [viewing, setViewing] = useState<PublishedGroup | null>(null);
   const [editing, setEditing] = useState<PublishedItem | null>(null);
   const [deleting, setDeleting] = useState<PublishedGroup | null>(null);
-  const [initializingNotion, setInitializingNotion] = useState(false);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [date, setDate] = useState("");
@@ -301,24 +298,7 @@ function PublishedPage() {
   };
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const { data: session } = await supabase.auth.getSession();
-        const token = session.session?.access_token;
-        if (token) {
-          const status = await legacyNotionImportStatus({ data: { accessToken: token } });
-          if (status.total === 0) {
-            setInitializingNotion(true);
-            await importLegacyNotionAgenda({ data: { accessToken: token } });
-          }
-        }
-      } catch (cause) {
-        toast.error(cause instanceof Error ? cause.message : "Não foi possível concluir a carga inicial do Notion.");
-      } finally {
-        setInitializingNotion(false);
-        await load();
-      }
-    })();
+    void load();
     const channel = supabase
       .channel("published-events-admin")
       .on("postgres_changes", { event: "*", schema: "public", table: "interpreted_contents" }, () => void load())
@@ -402,7 +382,6 @@ function PublishedPage() {
           </CardContent>
         </Card>
 
-        {initializingNotion ? <Card className="border-primary/30 bg-primary/5"><CardContent className="flex items-center gap-3 p-5 text-sm"><Loader2 className="h-5 w-5 animate-spin" /> Importando a base revisada do Notion.</CardContent></Card> : null}
         {loading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando eventos...</div> : null}
 
         {!loading ? (

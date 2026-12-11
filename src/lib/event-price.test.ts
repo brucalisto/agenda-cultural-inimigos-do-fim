@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   eventPriceFilterKind,
   eventPriceStorageValue,
+  formatEventPrice,
   normalizeEventPrice,
 } from "@/lib/event-price";
 
@@ -34,4 +35,10 @@ describe("event-price", () => {
     expect(result.amount).toBe(15);
     expect(result.label).toBe("A partir de R$ 15");
   });
+});
+
+test("evento pago sem valor fica no filtro de pagos", () => {
+  expect(eventPriceFilterKind("Pago · valor não informado")).toBe("paid");
+  expect(formatEventPrice("Pago · valor não informado")).toBe("Pago · valor não informado");
+  expect(eventPriceFilterKind("Valor não informado")).toBe("unknown");
 });

@@ -46,6 +46,9 @@ export function normalizeEventPrice(input: string | number | null | undefined): 
   }
 
   const raw = input.trim().replace(/\s+/g, " ");
+  if (/^pago\s*·\s*valor não informado$/i.test(raw)) {
+    return { kind: "variable", amount: null, label: "Pago · valor não informado", raw: input };
+  }
   if (!raw || UNKNOWN_RE.test(raw) || /-\s*(?:r\$\s*)?\d/i.test(raw)) {
     return { kind: "unknown", amount: null, label: "Valor não informado", raw: input };
   }
