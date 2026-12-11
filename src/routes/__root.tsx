@@ -61,7 +61,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const showAgendaCtas = pathname === "/agenda";
+  const agendaReadOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
+  const showAgendaCtas = pathname === "/agenda" && !agendaReadOnly;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -70,7 +71,7 @@ function RootComponent() {
           role="note"
           className="bg-[#f2c24f] px-4 py-2 text-center text-sm font-semibold text-[#27241f]"
         >
-          Prévia visual sem conexão com o banco. Não use credenciais reais.
+          {agendaReadOnly ? "Agenda cultural no ar. Cadastro e demais áreas em preparação." : "Prévia visual sem conexão com o banco. Não use credenciais reais."}
         </p>
       ) : null}
       <Outlet />

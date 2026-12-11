@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { buildPublicAgendaEvents } from "./lib/public-events";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -44,19 +45,44 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+async function readPublicAgenda(request: Request): Promise<Response> {
+  const host = process.env.TRAMA_RADAR_SUPABASE_URL;
+  const apikey = process.env.TRAMA_RADAR_SUPABASE_PUBLISHABLE_KEY;
+  if (!host || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(host) || !apikey?.startsWith("sb_publishable_")) {
+    return Response.json({ error: "Agenda temporariamente indisponível" }, { status: 503 });
+  }
+  try {
+    const upstream = await fetch(host + "/rest/v1/rpc/trama_agenda_publica", {
+      headers: { apikey, accept: "application/json" },
+      signal: AbortSignal.timeout(4000),
+      redirect: "error",
+    });
+    if (!upstream.ok) throw new Error("Não foi possível consultar a agenda");
+    const rows = await upstream.json();
+    if (!Array.isArray(rows) || rows.length > 500) throw new Error("Resposta de agenda inválida");
+    const events = buildPublicAgendaEvents(rows);
+    return new Response(request.method === "HEAD" ? null : JSON.stringify({ events }), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15, stale-while-revalidate=60" },
+    });
+  } catch {
+    return Response.json({ error: "Agenda temporariamente indisponível" }, { status: 503 });
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     if (import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1") {
       const url = new URL(request.url);
       const read = request.method === "GET" || request.method === "HEAD";
+      const agendaReadOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
       // Use an empty calendar during design review; never query the live data plane.
       if (read && url.pathname === "/api/public/events") {
-        return Response.json({ events: [] }, { headers: { "cache-control": "no-store" } });
+        return agendaReadOnly ? readPublicAgenda(request) : Response.json({ events: [] }, { headers: { "cache-control": "no-store" } });
       }
       if (read && url.pathname === "/") {
         return Response.redirect(new URL("/agenda", url), 302);
       }
-      const pages = new Set([
+      const pages = agendaReadOnly ? new Set(["/agenda", "/quem-somos"]) : new Set([
         "/agenda",
         "/quem-somos",
         "/community",
@@ -65,7 +91,7 @@ export default {
         "/tools",
       ]);
       if (!read || !pages.has(url.pathname.replace(/\/$/, ""))) {
-        return new Response("Indisponível na prévia visual.", { status: 503 });
+        return new Response("Área ainda indisponível.", { status: 503 });
       }
     }
     try {

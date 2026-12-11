@@ -7,7 +7,9 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
 
-const designPreview = process.env.TRAMA_DESIGN_PREVIEW === "1";
+const agendaReadOnly = process.env.TRAMA_AGENDA_PUBLIC_READ === "1";
+const designPreview = agendaReadOnly || process.env.TRAMA_DESIGN_PREVIEW === "1";
+if (agendaReadOnly) process.env.VITE_TRAMA_AGENDA_READ_ONLY = "1";
 
 if (designPreview) {
   // Keep the brand review entirely separate from the live Supabase project.
