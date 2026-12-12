@@ -1,18 +1,15 @@
-.trama-map-spot {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  background: #ad231b;
-  color: white;
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 2px 7px #27241f66;
+.trama-map-spot svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px #27241f66);
 }
+.trama-map-spot text { font: 800 12px system-ui, sans-serif; }
 .trama-map-spot:focus-visible {
   outline: 3px solid #232d25;
   outline-offset: 2px;
+  border-radius: 50%;
 }
+#mapa-cultural .leaflet-top.leaflet-left { top: auto; bottom: 16px; }
 .trama-map-popup {
   display: grid;
   gap: 8px;

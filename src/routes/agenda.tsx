@@ -78,21 +78,33 @@ type EventItem = {
 type PriceFilter = "all" | "free" | "paid" | "unknown";
 type ViewMode = "list" | "cards" | "calendar";
 
+type MapToggle = { enable: () => void; disable: () => void };
 type MapInstance = {
   setView: (point: [number, number], zoom: number) => void;
-  fitBounds: (bounds: unknown, options: { padding: [number, number]; maxZoom: number }) => void;
-  invalidateSize: () => void;
+  fitBounds: (bounds: unknown, options: { padding: [number, number]; maxZoom: number; animate?: boolean }) => void;
+  invalidateSize: (options?: { pan?: boolean }) => void;
+  removeLayer: (layer: MapLayer) => void;
+  scrollWheelZoom: MapToggle;
+  dragging: MapToggle;
+  getZoom: () => number;
   createPane: (name: string) => HTMLElement;
   remove: () => void;
 };
 
 type MapLayer = {
-  addTo: (map: MapInstance) => MapLayer;
+  addTo: (map: MapInstance | MapGroup) => MapLayer;
   bindPopup: (content: HTMLElement, options?: { maxWidth: number }) => MapLayer;
+};
+type MapGroup = MapLayer & { clearLayers: () => void };
+type TileLayer = MapLayer & {
+  on: (event: string, callback: () => void) => TileLayer;
+  off: () => void;
 };
 type MapApi = {
   map: (element: HTMLElement, options: object) => MapInstance;
   geoJSON: (geojson: unknown, options: object) => MapLayer;
+  tileLayer: (url: string, options: object) => TileLayer;
+  layerGroup: () => MapGroup;
   marker: (point: [number, number], options: object) => MapLayer;
   divIcon: (options: object) => unknown;
   featureGroup: (layers: MapLayer[]) => { getBounds: () => unknown };
@@ -413,10 +425,16 @@ function MonthCalendar({
 
 function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event: EventItem) => void }) {
   const element = useRef<HTMLDivElement>(null);
-  const instance = useRef<MapInstance | null>(null);
+  const mapRef = useRef<{ map: MapInstance; leaflet: MapApi; markers: MapGroup } | null>(null);
+  const lastPositions = useRef("");
+  const [nearMap, setNearMap] = useState(false);
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [tilesOffline, setTilesOffline] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [locationNotice, setLocationNotice] = useState("");
+  const [touchDevice, setTouchDevice] = useState(false);
+  const [touchActive, setTouchActive] = useState(false);
   const mapped = useMemo(() => events.filter((event) => Number.isFinite(event.latitude) && Number.isFinite(event.longitude) && Math.abs(event.latitude!) <= 90 && Math.abs(event.longitude!) <= 180), [events]);
   const places = useMemo(() => {
     const groups = new Map<string, EventItem[]>();
@@ -430,13 +448,36 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
   }, [mapped]);
 
   useEffect(() => {
+    const node = element.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") { setNearMap(true); return; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNearMap(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "240px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const node = element.current;
+    if (!nearMap || !node) return;
     let active = true;
     let observer: ResizeObserver | undefined;
+    let tiles: TileLayer | undefined;
+    let map: MapInstance | undefined;
+    let closeWheel: (() => void) | undefined;
+    let openWheel: (() => void) | undefined;
+    let cycleLoaded = false;
+    setTilesOffline(false);
     loadMap().then((leaflet) => {
-      if (!active || !element.current) return;
-      const map = leaflet.map(element.current, { scrollWheelZoom: false, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
-      instance.current = map;
-      map.setView([-23.62, -45.41], 9);
+      if (!active) return;
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      setTouchDevice(coarse);
+      setTouchActive(false);
+      map = leaflet.map(node, { scrollWheelZoom: false, dragging: !coarse, touchZoom: true, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
       map.createPane("regional-base").style.zIndex = "190";
       leaflet.geoJSON(mapBoundaries, {
         pane: "regional-base",
@@ -444,56 +485,101 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
         attribution: 'Malha municipal: <a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html">IBGE</a>',
         style: { className: "trama-municipality", color: "#55745b", weight: 1.3, fillColor: "#d7e4c4", fillOpacity: 1 },
       }).addTo(map);
-      const layers = places.map((group) => {
-        const first = group[0];
-        const marker = leaflet.marker([first.latitude!, first.longitude!], {
-          alt: group.length === 1 ? first.title || "Evento cultural" : `${group.length} eventos: ${eventLocationLabel(first)}`,
-          icon: leaflet.divIcon({
-            className: "trama-map-spot",
-            html: `<span>${group.length}</span>`,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18],
-            popupAnchor: [0, -14],
-          }),
-        });
-        const popup = document.createElement("div");
-        popup.className = "trama-map-popup";
-        const title = document.createElement("strong");
-        title.textContent = eventLocationLabel(first);
-        popup.append(title);
-        for (const event of group) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = `${event.title || "Evento cultural"} · ${formatEventDateTime(event.event_date)}`;
-          button.addEventListener("click", () => onSelect(event));
-          popup.append(button);
-        }
-        marker.addTo(map).bindPopup(popup, { maxWidth: 265 });
-        return marker;
+      tiles = leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+        maxZoom: 19,
+        updateWhenIdle: true,
+        keepBuffer: 1,
+        referrerPolicy: "strict-origin-when-cross-origin",
       });
-      if (layers.length) map.fitBounds(leaflet.featureGroup(layers).getBounds(), { padding: [28, 28], maxZoom: 13 });
+      tiles.on("loading", () => { cycleLoaded = false; })
+        .on("tileload", () => { cycleLoaded = true; if (active) setTilesOffline(false); })
+        .on("load", () => { if (active && !cycleLoaded) setTilesOffline(true); });
+      tiles.addTo(map);
+      map.setView([-23.62, -45.41], 9);
+      const markers = leaflet.layerGroup();
+      markers.addTo(map);
+      mapRef.current = { map, leaflet, markers };
+      lastPositions.current = "";
+      openWheel = () => { if (!coarse) map?.scrollWheelZoom.enable(); };
+      closeWheel = () => map?.scrollWheelZoom.disable();
+      node.addEventListener("click", openWheel);
+      node.addEventListener("focus", openWheel);
+      node.addEventListener("blur", closeWheel);
+      node.addEventListener("pointerleave", closeWheel);
       if (typeof ResizeObserver !== "undefined") {
-        observer = new ResizeObserver(() => { if (active) map.invalidateSize(); });
-        observer.observe(element.current);
+        observer = new ResizeObserver(() => { if (active) map?.invalidateSize({ pan: false }); });
+        observer.observe(node);
       }
       setFailed(false);
+      setReady(true);
     }).catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;
       observer?.disconnect();
-      instance.current?.remove();
-      instance.current = null;
+      if (openWheel) { node.removeEventListener("click", openWheel); node.removeEventListener("focus", openWheel); }
+      if (closeWheel) { node.removeEventListener("blur", closeWheel); node.removeEventListener("pointerleave", closeWheel); }
+      mapRef.current?.markers.clearLayers();
+      if (tiles && map) { tiles.off(); map.removeLayer(tiles); }
+      mapRef.current = null;
+      map?.remove();
     };
-  }, [places, onSelect, attempt]);
+  }, [nearMap, attempt]);
+
+  useEffect(() => {
+    if (!ready || !mapRef.current) return;
+    const { map, leaflet, markers } = mapRef.current;
+    markers.clearLayers();
+    const layers = places.map((group) => {
+      const first = group[0];
+      const marker = leaflet.marker([first.latitude!, first.longitude!], {
+        alt: group.length === 1 ? first.title || "Evento cultural" : `${group.length} eventos: ${eventLocationLabel(first)}`,
+        icon: leaflet.divIcon({
+          className: "trama-map-spot",
+          html: `<svg viewBox="0 0 36 46" width="36" height="46" aria-hidden="true"><path d="M18 44C13 36 2 27 2 18a16 16 0 0 1 32 0c0 9-11 18-16 26Z" fill="#b8241d" stroke="white" stroke-width="2.5"/><circle cx="18" cy="18" r="10.5" fill="white"/><text x="18" y="22" text-anchor="middle" fill="#8f1a14">${group.length}</text></svg>`,
+          iconSize: [36, 46],
+          iconAnchor: [18, 44],
+          popupAnchor: [0, -39],
+        }),
+      });
+      const popup = document.createElement("div");
+      popup.className = "trama-map-popup";
+      const title = document.createElement("strong");
+      title.textContent = eventLocationLabel(first);
+      popup.append(title);
+      for (const event of group) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `${event.title || "Evento cultural"} · ${formatEventDateTime(event.event_date)}`;
+        button.addEventListener("click", () => onSelect(event));
+        popup.append(button);
+      }
+      marker.addTo(markers).bindPopup(popup, { maxWidth: Math.min(255, (element.current?.clientWidth ?? 320) - 75) });
+      return marker;
+    });
+    const positions = places.map(([first]) => `${first.latitude},${first.longitude}`).sort().join("|");
+    if (positions !== lastPositions.current) {
+      lastPositions.current = positions;
+      if (layers.length) map.fitBounds(leaflet.featureGroup(layers).getBounds(), { padding: [42, 52], maxZoom: 14, animate: false });
+    }
+  }, [ready, places, onSelect]);
 
   const locate = () => {
     setLocationNotice("");
     if (!navigator.geolocation) { setLocationNotice("O navegador não oferece geolocalização."); return; }
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => instance.current?.setView([coords.latitude, coords.longitude], 12),
+      ({ coords }) => mapRef.current?.map.setView([coords.latitude, coords.longitude], 14),
       () => setLocationNotice("Não foi possível acessar sua localização. Você pode explorar o mapa manualmente."),
       { timeout: 8000 },
     );
+  };
+
+  const toggleTouch = () => {
+    const map = mapRef.current?.map;
+    if (!map) return;
+    if (touchActive) map.dragging.disable();
+    else map.dragging.enable();
+    setTouchActive(!touchActive);
   };
 
   return (
@@ -505,12 +591,20 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
             <h2 className="mt-1 font-serif text-3xl font-black sm:text-4xl">Mapa cultural</h2>
             <p role="status" className="mt-2 text-sm text-[#55493c]">{mapped.length} de {events.length} eventos com ponto confirmado · {places.length} {places.length === 1 ? "local" : "locais"} no mapa.</p>
           </div>
-          <Button variant="outline" onClick={locate} disabled={failed} className="rounded-full border-[#ad231b] bg-white text-[#861811] hover:bg-[#fff3df]"><LocateFixed className="h-4 w-4" />Usar minha localização</Button>
+          <div className="flex flex-wrap gap-2">
+            {touchDevice && ready ? <Button variant="outline" onClick={toggleTouch} aria-pressed={touchActive} className="rounded-full border-[#ad231b] bg-white text-[#861811] hover:bg-[#fff3df]">{touchActive ? "Voltar a rolar a página" : "Mover o mapa"}</Button> : null}
+            <Button variant="outline" onClick={locate} disabled={failed || !ready} className="rounded-full border-[#ad231b] bg-white text-[#861811] hover:bg-[#fff3df]"><LocateFixed className="h-4 w-4" />Usar minha localização</Button>
+          </div>
         </div>
         {locationNotice ? <p role="status" className="mb-2 text-sm text-[#55493c]">{locationNotice}</p> : null}
         <div className="isolate overflow-hidden rounded-2xl border border-[#d7b891] bg-white shadow-sm">
-          <div ref={element} aria-label="Mapa dos eventos com localização confirmada" role="region" className="h-[330px] w-full bg-[#eff1ea] sm:h-[465px]" />
-          {failed ? <p role="alert" className="p-4 text-sm">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#ad231b] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : !mapped.length ? <p className="p-4 text-center text-sm text-[#55493c]">Nenhum resultado tem ponto confirmado neste filtro. Consulte a programação para ver os endereços disponíveis.</p> : <p className="px-4 py-3 text-xs text-[#55493c]">Toque em um pin para ver os eventos naquele local. Para ruas e trajeto, abra o local no Google Maps pelos detalhes do evento.</p>}
+          <div ref={element} aria-label="Mapa dos eventos com localização confirmada" aria-describedby="mapa-instrucoes" role="region" className="h-[350px] w-full bg-[#eff1ea] sm:h-[480px]" />
+          <div className="space-y-1 px-4 py-3 text-xs text-[#55493c]">
+            {failed ? <p role="alert">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#ad231b] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : null}
+            {tilesOffline ? <p role="status" className="font-semibold text-[#861811]">As ruas não carregaram. Os limites dos municípios e os pontos confirmados continuam disponíveis.</p> : null}
+            <p id="mapa-instrucoes">{touchDevice ? "Use dois dedos ou os botões + e − para dar zoom." : "Clique no mapa para usar a roda do mouse, ou use os botões + e − para aproximar."} {mapped.length ? "Toque em um pin para ver os eventos naquele local." : "Nenhum resultado deste filtro tem ponto confirmado; consulte os endereços da programação."}</p>
+            <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" className="inline-block font-semibold text-[#861811] underline underline-offset-2">Sugerir correção no mapa</a>
+          </div>
         </div>
       </div>
     </section>

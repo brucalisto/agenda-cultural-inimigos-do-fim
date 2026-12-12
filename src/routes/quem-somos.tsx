@@ -50,6 +50,22 @@ function AboutTrama() {
           </div>
         </section>
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
+          <div className="mb-11 max-w-3xl">
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#a52f2c]">De onde a gente veio</p>
+            <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
+            <p className="mt-4 leading-relaxed">
+              O Trama começou como <strong>Inimigos do Fim</strong>. A ideia era simples: reunir em
+              uma agenda os eventos culturais do Litoral Norte de São Paulo que apareciam
+              espalhados pelas redes. Uma das primeiras fontes era o grupo de WhatsApp do Luiz,
+              além dos perfis públicos que já divulgavam a programação da região.
+            </p>
+            <p className="mt-4 leading-relaxed">
+              Hoje, o Trama é um <strong>projeto sem fins lucrativos</strong> que dá visibilidade à cultura
+              do Litoral Norte, com atenção especial à cultura popular, aos coletivos e à produção
+              independente. A ideia é que mais gente descubra o que acontece por aqui e encontre
+              caminhos para participar.
+            </p>
+          </div>
           <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {pilares.map(({ title, text }, index) => (
