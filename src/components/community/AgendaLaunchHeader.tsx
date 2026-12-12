@@ -55,7 +55,7 @@ export function CommunityLaunchButton({
         </DialogDescription>
         <p className="font-bold text-[#a71900]">Aguarde: lançamento em breve.</p>
         <DialogClose asChild>
-          <button type="button" className="min-h-11 w-fit rounded-lg bg-[#ec2300] px-4 py-2 text-sm font-bold text-black hover:bg-[#a71900] hover:text-white">
+          <button type="button" className="min-h-11 w-fit rounded-lg bg-[#e42100] px-4 py-2 text-sm font-bold text-white hover:bg-[#a71900] hover:text-white">
             Entendi
           </button>
         </DialogClose>
@@ -68,7 +68,7 @@ export function AgendaLaunchHeader() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isAgenda = pathname.replace(/\/$/, "") === "/agenda";
   const navLink = "inline-flex min-h-11 items-center rounded-md px-2 text-[#a71900] hover:underline sm:px-3";
-  const activeLink = "inline-flex min-h-11 items-center rounded-md bg-[#ec2300] px-2 text-white sm:px-3";
+  const activeLink = "inline-flex min-h-11 items-center rounded-md bg-[#e42100] px-2 text-white sm:px-3";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#dfd0bb] bg-[#fffcf7]">

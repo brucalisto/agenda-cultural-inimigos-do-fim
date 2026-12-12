@@ -89,13 +89,13 @@ function AboutTrama() {
               bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
             </p>
             {agendaOnly ? (
-              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[#ec2300] px-5 py-3 font-bold text-black hover:bg-[#a71900] hover:text-white">
+              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[#e42100] px-5 py-3 font-bold text-white hover:bg-[#a71900] hover:text-white">
                 Conhecer a comunidade
               </CommunityLaunchButton>
             ) : (
             <Link
               to="/community"
-              className="mt-6 inline-flex rounded-xl bg-[#ec2300] px-5 py-3 font-bold text-black hover:bg-[#a71900] hover:text-white"
+              className="mt-6 inline-flex rounded-xl bg-[#e42100] px-5 py-3 font-bold text-white hover:bg-[#a71900] hover:text-white"
             >
               Conhecer a comunidade
             </Link>

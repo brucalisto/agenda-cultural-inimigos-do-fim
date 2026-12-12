@@ -802,8 +802,8 @@ function PublicAgenda() {
         <h1 className="sr-only">Trama: agenda cultural do Litoral Norte</h1>
         <img src="/trama-agenda-banner.webp" width={1774} height={887} alt="" fetchPriority="high" className="mx-auto block h-auto w-full max-w-[1440px]" />
       </section>
-      <nav aria-label="Atalhos da agenda" className="border-b border-[#dfd0bb] bg-[#ec2300] px-4 py-3 text-black">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
+      <nav aria-label="Atalhos da agenda" className="border-b border-[#dfd0bb] bg-[#ec2300] px-4 py-3 text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 text-[1.1875rem] font-bold">
           <a href="#buscar-eventos" className="py-1 underline-offset-4 hover:underline">Buscar eventos</a>
           <a href="#categorias" className="py-1 underline-offset-4 hover:underline">Categorias</a>
           <a href="#programacao" className="py-1 underline-offset-4 hover:underline">Programação</a>
@@ -856,7 +856,7 @@ function PublicAgenda() {
             <Input type="date" value={from} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => setFrom(event.target.value)} aria-label="Data inicial" className="h-9 w-auto border-[#d8cbb8] bg-[#fffdf8]" />
             <span className="text-stone-600">até</span>
             <Input type="date" value={to} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => setTo(event.target.value)} aria-label="Data final" className="h-9 w-auto border-[#d8cbb8] bg-[#fffdf8]" />
-            <Button type="button" size="sm" onClick={applyPeriod} className="h-9 bg-[#ec2300] font-bold text-black hover:bg-[#a71900] hover:text-black">Filtrar período</Button>
+            <Button type="button" size="sm" onClick={applyPeriod} className="h-9 bg-[#e42100] font-bold text-white hover:bg-[#a71900] hover:text-white">Filtrar período</Button>
             {hasFilters ? <button onClick={clearFilters} className="ml-auto flex items-center gap-1 text-[#55493c] hover:text-[#a71900]"><X className="h-4 w-4" /> Limpar filtros</button> : null}
           </div>
         </div>
@@ -868,7 +868,7 @@ function PublicAgenda() {
           <div className="mt-4 flex flex-wrap gap-2">
             {["all", ...categories].map((value) => (
               <button key={value} type="button" onClick={() => setCategory(value)} aria-pressed={category === value}
-                className={`rounded-full border px-4 py-2 text-sm font-bold capitalize transition ${category === value ? "border-[#ec2300] bg-[#ec2300] text-black" : "border-[#d7b891] bg-white text-[#27241f] hover:border-[#ec2300] hover:text-[#a71900]"}`}>
+                className={`rounded-full border px-4 py-2 text-sm font-bold capitalize transition ${category === value ? "border-[#ec2300] bg-[#e42100] text-white" : "border-[#d7b891] bg-white text-[#27241f] hover:border-[#ec2300] hover:text-[#a71900]"}`}>
                 {value === "all" ? "Todas" : value}
               </button>
             ))}
@@ -904,7 +904,7 @@ function PublicAgenda() {
             <h2 className="mt-4 text-xl font-bold">Nenhum evento encontrado</h2>
             <p className="mt-2 text-stone-600">{events.length ? "Não há eventos publicados neste período ou com estes filtros." : "Ainda não há eventos disponíveis na agenda."}</p>
             {events.length > 0 && !includePast && !appliedFrom && !appliedTo ? <Button onClick={() => setPeriod("all")} variant="outline" className="mt-4">Ver também eventos anteriores</Button> : null}
-            {hasFilters ? <Button onClick={clearFilters} className="mt-6 bg-[#ec2300] text-black hover:bg-[#a71900] hover:text-black">Limpar filtros</Button> : null}
+            {hasFilters ? <Button onClick={clearFilters} className="mt-6 bg-[#e42100] text-white hover:bg-[#a71900] hover:text-white">Limpar filtros</Button> : null}
           </div>
         ) : null}
 
