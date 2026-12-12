@@ -46,7 +46,7 @@ export function normalizeEventPrice(input: string | number | null | undefined): 
   }
 
   const raw = input.trim().replace(/\s+/g, " ");
-  if (/^pago\s*·\s*valor não informado$/i.test(raw)) {
+  if (/^(?:pago|paga|entrada paga|couvert)(?:\s*·\s*valor não informado)?$/i.test(raw)) {
     return { kind: "variable", amount: null, label: "Pago · valor não informado", raw: input };
   }
   if (!raw || UNKNOWN_RE.test(raw) || /-\s*(?:r\$\s*)?\d/i.test(raw)) {
@@ -59,10 +59,10 @@ export function normalizeEventPrice(input: string | number | null | undefined): 
 
   // Ex.: "gratuito para crianças / R$ 20 adultos" não é um evento totalmente
   // gratuito. Mantemos a condição original e classificamos como preço variável.
-  if (hasFreeCue && positiveValues.length) {
+  if (hasFreeCue && (positiveValues.length || /\bpag[oa]s?\b/i.test(raw))) {
     return {
       kind: "variable",
-      amount: Math.min(...positiveValues),
+      amount: positiveValues.length ? Math.min(...positiveValues) : null,
       label: raw,
       raw: input,
     };

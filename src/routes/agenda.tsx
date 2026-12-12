@@ -44,10 +44,13 @@ import { categoryIllustration } from "@/lib/category-illustrations";
 import {
   eventDateKey,
   formatEventDate,
-  formatEventDateTime,
+  formatEventSchedule,
+  scheduleDayInRange,
   formatEventTime,
   todayEventDateKey,
 } from "@/lib/event-datetime";
+
+import { eventPriceFilterKind, formatEventPrice } from "@/lib/event-price";
 
 export const Route = createFileRoute("/agenda")({ head: () => ({ meta: [{ title: "Agenda Cultural | Trama" }], links: [{ rel: "stylesheet", href: "/leaflet/leaflet.css" }] }), component: PublicAgenda });
 
@@ -58,6 +61,9 @@ type EventItem = {
   summary: string | null;
   full_description: string | null;
   event_date: string;
+  event_end_date?: string | null;
+  event_ends_at?: string | null;
+  program_dates?: string[] | null;
   location: string | null;
   city: string | null;
   price: string | null;
@@ -132,22 +138,9 @@ const dateKey = (date: Date) =>
 const todayKey = () => todayEventDateKey();
 const normalize = (value: string | null | undefined) => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
-const priceKind = (price: string | null): Exclude<PriceFilter, "all"> => {
-  if (!price?.trim()) return "unknown";
-  const value = normalize(price);
-  return ["0", "0.00", "0,00"].includes(value) || /gratis|gratuito|entrada franca/.test(value)
-    ? "free"
-    : "paid";
-};
-
-const priceLabel = (event: EventItem) =>
-  priceKind(event.price) === "free"
-    ? "Gratuito"
-    : priceKind(event.price) === "unknown"
-      ? "Valor não informado"
-      : /^\d+(?:[.,]\d+)?$/.test(event.price?.trim() || "")
-        ? `R$ ${event.price}`
-        : event.price;
+const priceKind = eventPriceFilterKind;
+const priceLabel = (event: EventItem) => priceKind(event.price) === "unknown"
+  ? "Entrada não informada" : formatEventPrice(event.price);
 
 const eventCity = (event: EventItem) => {
   if (event.city?.trim()) return event.city.trim();
@@ -259,7 +252,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
         <div className="mt-4 space-y-2 border-t border-[#eee4d6] pt-4 text-xs text-[#5f574d]">
           <p className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-amber-400" />
-            {formatEventTime(event.event_date)}
+            {event.event_end_date && event.event_end_date > eventDateKey(event.event_date) ? formatEventSchedule(event) : formatEventTime(event.event_date)}
           </p>
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -285,7 +278,7 @@ function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: Eve
     >
       <div>
         <p className="text-lg font-black text-[#292620]">{formatEventTime(event.event_date)}</p>
-        <p className="text-xs text-[#776b5c]">{formatEventDate(event.event_date)}</p>
+        <p className="text-xs text-[#776b5c]">{event.event_end_date && event.event_end_date > eventDateKey(event.event_date) ? formatEventSchedule(event).split(" · ")[0] : formatEventDate(event.event_date)}</p>
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +332,7 @@ function FeaturedEvents({ events, onSelect }: { events: EventItem[]; onSelect: (
         </div>
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="space-y-2 text-sm">
-            <p className="flex gap-2"><CalendarDays className="h-4 w-4 text-[#e5b64a]" />{formatEventDateTime(event.event_date)}</p>
+            <p className="flex gap-2"><CalendarDays className="h-4 w-4 text-[#e5b64a]" />{formatEventSchedule(event)}</p>
             <p className="flex gap-2"><MapPin className="h-4 w-4 text-[#e5b64a]" />{eventLocationLabel(event)}</p>
           </div>
           <Button onClick={() => onSelect(event)} className="rounded-full bg-[#fff7df] px-6 text-[#442b1e] hover:bg-white">
@@ -380,11 +373,7 @@ function MonthCalendar({
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - first.getDay());
-  const counts = new Map<string, number>();
-  events.forEach((event) => {
-    const key = eventDateKey(event.event_date);
-    counts.set(key, (counts.get(key) || 0) + 1);
-  });
+
   const days = Array.from({ length: 42 }, (_, index) => {
     const day = new Date(start);
     day.setDate(start.getDate() + index);
@@ -403,7 +392,7 @@ function MonthCalendar({
       <div className="grid grid-cols-7">
         {days.map((day) => {
           const key = dateKey(day);
-          const count = counts.get(key) || 0;
+          const count = events.filter((event) => scheduleDayInRange(event, key, key)).length;
           const current = day.getMonth() === month.getMonth();
           const today = key === todayKey();
           return (
@@ -560,7 +549,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
       for (const event of group) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = `${event.title || "Evento cultural"} · ${formatEventDateTime(event.event_date)}`;
+        button.textContent = `${event.title || "Evento cultural"} · ${formatEventSchedule(event)}`;
         button.addEventListener("click", () => onSelect(event));
         popup.append(button);
       }
@@ -719,25 +708,24 @@ function PublicAgenda() {
     const effectiveFrom = appliedFrom || defaultFrom;
     return events.filter((event) => {
       const haystack = normalize(`${event.title} ${event.category} ${event.location} ${event.city} ${event.summary}`);
-      const key = eventDateKey(event.event_date);
       return (
         haystack.includes(normalize(query)) &&
         (city === "all" || eventCity(event) === city) &&
         (category === "all" || event.category === category) &&
         (price === "all" || priceKind(event.price) === price) &&
-        (!effectiveFrom || key >= effectiveFrom) &&
-        (!appliedTo || key <= appliedTo)
+        !!scheduleDayInRange(event, effectiveFrom, appliedTo)
       );
     });
   }, [events, query, city, category, price, appliedFrom, appliedTo, includePast, today]);
 
   const grouped = useMemo(
     () => Object.entries(filtered.reduce<Record<string, EventItem[]>>((groups, event) => {
-      const key = eventDateKey(event.event_date);
+      const from = appliedFrom || (!includePast && !appliedTo ? today : "");
+      const key = scheduleDayInRange(event, from, appliedTo);
       (groups[key] ??= []).push(event);
       return groups;
     }, {})).sort(([a], [b]) => a.localeCompare(b)),
-    [filtered],
+    [filtered, appliedFrom, appliedTo, includePast, today],
   );
 
   const disclosureScope = JSON.stringify([today, query, city, category, price, appliedFrom, appliedTo, includePast]);
@@ -1016,7 +1004,7 @@ function PublicAgenda() {
                 <span className="rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-600">{priceLabel(selected)}</span>
               </div>
               <div className="grid gap-3 rounded-2xl border border-[#e1d5c5] bg-white p-4 sm:grid-cols-2">
-                <p className="flex gap-2"><Clock className="h-5 w-5 text-amber-500" />{formatEventDateTime(selected.event_date)}</p>
+                <p className="flex gap-2"><Clock className="h-5 w-5 text-amber-500" />{formatEventSchedule(selected)}</p>
                 <p className="flex gap-2"><MapPin className="h-5 w-5 text-amber-500" />{eventLocationLabel(selected)}</p>
               </div>
               <p className="whitespace-pre-wrap leading-7 text-[#5f574d]">{selected.full_description || selected.summary}</p>

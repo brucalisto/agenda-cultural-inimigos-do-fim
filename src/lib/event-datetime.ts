@@ -106,3 +106,41 @@ export function eventDateTimeInputToIso(value: string) {
   const date = new Date(normalized);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+export function validEventDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T12:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export type EventSchedule = {
+  event_date: string;
+  event_end_date?: string | null;
+  event_ends_at?: string | null;
+  program_dates?: string[] | null;
+};
+
+export function scheduleDayInRange(event: EventSchedule, from = "", to = "") {
+  const start = eventDateKey(event.event_date);
+  if (!start) return "";
+  if (event.program_dates?.length) return event.program_dates.find((day) => (!from || day >= from) && (!to || day <= to)) || "";
+  const end = event.event_end_date || start;
+  const first = from && from > start ? from : start;
+  return first <= end && (!to || first <= to) ? first : "";
+}
+
+export function formatEventSchedule(event: EventSchedule) {
+  const start = eventDateKey(event.event_date);
+  const end = event.event_end_date;
+  const endTime = event.event_ends_at ? formatEventTime(event.event_ends_at) : "";
+  if (end && end > start) {
+    const formatted = formatEventDate(start, { day: "2-digit", month: "2-digit" })
+      + " a " + formatEventDate(end, { day: "2-digit", month: "2-digit", year: "numeric" });
+    if (event.program_dates?.length) return formatted + " · Confira os dias na programação";
+    const begin = formatEventTime(event.event_date);
+    return formatted + " · " + (begin === "Horário não informado" ? "Início sem horário informado" : "Início às " + begin)
+      + (endTime ? " · Encerramento às " + endTime : "");
+  }
+  const begin = formatEventDateTime(event.event_date);
+  return begin + (endTime ? " · Encerramento às " + endTime : "");
+}

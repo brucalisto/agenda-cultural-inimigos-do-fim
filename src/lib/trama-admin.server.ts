@@ -1,4 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
+import { eventDateKey, eventDateTimeInputToIso, eventDateTimeInputValue, validEventDay } from "./event-datetime";
+import { eventPriceFilterKind } from "./event-price";
+import { isPublishedReviewStatus, isReviewAwaitingAction } from "./workflow-status";
 
 
 const ORIGIN = "https://trama-cultural.vercel.app";
@@ -14,7 +17,7 @@ const RECOVERY_UPSTREAM_MS = 12000;
 const RECOVERY_RESPONSE_MS = 12500;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-const EDIT_FIELDS = "id,title,category,city,location,price,summary,full_description,event_date,latitude,longitude,review_status,updated_at";
+const EDIT_FIELDS = "id,title,category,city,location,price,summary,full_description,event_date,time_was_informed,extracted_data,missing_fields,source_url,latitude,longitude,review_status,updated_at";
 const cities = ["Caraguatatuba", "Ilhabela", "São Sebastião", "Ubatuba"];
 const headers = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -36,6 +39,10 @@ type EventRow = {
   summary: string | null;
   full_description: string | null;
   event_date: string | null;
+  time_was_informed?: boolean | null;
+  extracted_data?: Record<string, unknown> | null;
+  missing_fields?: string[] | null;
+  source_url?: string | null;
   latitude: number | null;
   longitude: number | null;
   review_status: string;
@@ -296,42 +303,112 @@ async function changePassword(c: Config, a: Session, data: URLSearchParams) {
   return redirect("/admin/entrar?status=senha_alterada", cookie());
 }
 
-function date(value: string | null) {
-  const d = value ? new Date(value) : null;
-  return d && Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(d) : "Sem data";
+function hasEventTime(row: EventRow) {
+  return !!row.event_date && (row.time_was_informed ?? row.extracted_data?.time_was_informed ?? !validEventDay(row.event_date)) !== false;
+}
+
+function eventDay(row: EventRow) {
+  return row.event_date ? eventDateKey(row.event_date) : "";
+}
+
+function date(row: EventRow) {
+  const day = eventDay(row);
+  if (!day) return "Data não informada";
+  const formattedDay = day.split("-").reverse().join("/");
+  if (!hasEventTime(row)) return formattedDay + " · Horário não informado";
+  const time = eventDateTimeInputValue(row.event_date).slice(11);
+  return formattedDay + (time ? " · " + time : " · Horário não informado");
+}
+
+function detailsMissing(row: EventRow) {
+  return [
+    ...(!hasEventTime(row) ? ["Horário"] : []),
+    ...(eventPriceFilterKind(row.price) === "unknown" ? ["Entrada"] : []),
+  ];
+}
+
+function reviewReason(row: EventRow) {
+  const value = row.extracted_data?.review_reason;
+  return typeof value === "string" ? value.trim().slice(0, 700) : "";
+}
+
+function requiredMissing(row: EventRow) {
+  return [
+    ...(!row.title?.trim() ? ["Nome"] : []),
+    ...(!eventDay(row) ? ["Data"] : []),
+    ...(!row.location?.trim() ? ["Local"] : []),
+  ];
+}
+
+function sourceLink(value?: string | null) {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ?
+      `<p><a href="${safe(url.href)}" rel="noreferrer" target="_blank">Ver fonte original</a></p>` : "";
+  } catch { return ""; }
 }
 
 async function fetchEvents(c: Config, a: Session, id?: string) {
-  const query = new URLSearchParams({ select: EDIT_FIELDS, limit: id ? "1" : "300", order: "event_date.asc.nullslast,title.asc" });
+    const query = new URLSearchParams({ select: EDIT_FIELDS, limit: id ? "1" : "250", order: "event_date.asc.nullslast,title.asc,id.asc" });
   if (id) query.set("id", "eq." + id);
-  const result = await upstream(c, "/rest/v1/interpreted_contents?" + query, {}, a.token);
-  if (!result.ok) throw new Error("Agenda unavailable");
-  const data = await result.json() as EventRow[];
-  if (!Array.isArray(data)) throw new Error("Agenda unavailable");
-  return data;
+  const rows: EventRow[] = [];
+  for (let offset = 0; offset < 2000; offset += 250) {
+    if (offset) query.set("offset", String(offset));
+    const result = await upstream(c, "/rest/v1/interpreted_contents?" + query, {}, a.token);
+    if (!result.ok) throw new Error("Agenda unavailable");
+    const data = await result.json() as EventRow[];
+    if (!Array.isArray(data)) throw new Error("Agenda unavailable");
+    rows.push(...data);
+    if (id || data.length < 250) break;
+  }
+  return rows;
 }
 
 function rowTitle(row: EventRow) {
-  return `<a class="item" href="/admin/evento/${safe(row.id)}"><span><strong>${safe(row.title || "Evento sem título")}</strong><small>${safe(row.city || "Cidade não informada")} · ${safe(date(row.event_date))}</small></span><span class="badge">${row.review_status === "publicado" ? "Publicado" : "Não publicado"}</span></a>`;
+  const published = isPublishedReviewStatus(row.review_status);
+  const missing = published ? detailsMissing(row) : requiredMissing(row);
+  const reason = published ? "" : reviewReason(row);
+  return `<a class="item${missing.length ? " item-pending" : ""}" href="/admin/evento/${safe(row.id)}"><span><strong>${safe(row.title || "Evento sem título")}</strong><small>${safe(row.city || "Cidade não informada")} · ${safe(date(row))}</small>${missing.length ? `<small class="missing">A conferir: ${safe(missing.join(", "))}</small>` : ""}${reason ? `<small>${safe(reason)}</small>` : ""}</span><span class="badge">${published ? "Publicado" : "Não publicado"}</span></a>`;
 }
 
-function dashboard(rows: EventRow[], status: string | null) {
+function dashboard(rows: EventRow[], status: string | null, filter: string | null) {
+  const valid = rows.filter((row) => ID.test(row.id));
+  const pendingPublic = valid.filter((row) => isPublishedReviewStatus(row.review_status) && detailsMissing(row).length);
+  const pendingPrivate = valid.filter((row) => isReviewAwaitingAction(row.review_status) && (requiredMissing(row).length || reviewReason(row)));
+  const pendingIds = new Set([...pendingPublic, ...pendingPrivate].map((row) => row.id));
+  const other = valid.filter((row) => !pendingIds.has(row.id));
+  const chosen = filter === "publicados" || filter === "privados" ? filter : "todos";
+  const tab = (value: string, title: string, count?: number) => `<a href="/admin${value === "todos" ? "" : "?fila=" + value}"${chosen === value ? ' aria-current="page"' : ""}>${title}${count === undefined ? "" : " (" + count + ")"}</a>`;
+  const list = (title: string, description: string, events: EventRow[]) => `<section class="event-list"><h2>${title}</h2><p>${description}</p>${events.length ? events.map(rowTitle).join("") : "<p>Nenhum evento nesta lista.</p>"}</section>`;
   return page("Painel do Trama", `<div class="bar"><p>Edite a programação e controle quais eventos aparecem na agenda pública.</p><div><a href="/admin/alterar-senha">Alterar senha</a><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form></div></div>${info(status)}
-<section aria-label="Eventos da agenda">${rows.length ? rows.filter((row) => ID.test(row.id)).map(rowTitle).join("") : "<p>Nenhum evento encontrado.</p>"}</section>`);
+<nav class="queue-tabs" aria-label="Filtrar eventos">${tab("todos", "Todos")}${tab("publicados", "Publicados a conferir", pendingPublic.length)}${tab("privados", "Fila privada", pendingPrivate.length)}</nav>
+${chosen !== "privados" ? list("Publicados a conferir", "Já aparecem na agenda. Complete o horário ou a informação da entrada, quando souber.", pendingPublic) : ""}
+${chosen !== "publicados" ? list("Fila privada", "Ainda fora da agenda: falta nome, data ou local.", pendingPrivate) : ""}
+${chosen === "todos" ? list("Demais eventos", "Programação completa e outros registros não publicados.", other) : ""}`);
 }
 
 function edit(row: EventRow, status: string | null) {
-  return page("Editar evento", `<p><a href="/admin">Voltar ao painel</a> · ${safe(date(row.event_date))}</p>${info(status)}<form method="post" action="/admin/evento/${safe(row.id)}">
+  const time = hasEventTime(row) ? eventDateTimeInputValue(row.event_date).slice(11) : "";
+  const existingEnd = typeof row.extracted_data?.end_date === "string" && validEventDay(row.extracted_data.end_date) ? row.extracted_data.end_date : "";
+  const existingEndAt = typeof row.extracted_data?.ends_at === "string" ? eventDateTimeInputValue(row.extracted_data.ends_at).slice(11) : "";
+  const missing = isPublishedReviewStatus(row.review_status) ? detailsMissing(row) : requiredMissing(row);
+  return page("Editar evento", `<p><a href="/admin">Voltar ao painel</a> · ${safe(date(row))}</p>${info(status)}${missing.length ? `<p class="notice">A conferir: ${safe(missing.join(", "))}.</p>` : ""}${reviewReason(row) ? `<p>Registro da triagem: ${safe(reviewReason(row))}</p>` : ""}${sourceLink(row.source_url)}<form method="post" action="/admin/evento/${safe(row.id)}">
 <input type="hidden" name="updated_at" value="${safe(row.updated_at)}">
-<label>Título<input name="title" required maxlength="160" value="${safe(row.title)}"></label>
+<label>Título<input name="title" maxlength="160" value="${safe(row.title)}"></label>
 <div class="columns"><label>Categoria<input name="category" maxlength="80" value="${safe(row.category)}"></label>
-<label>Município<select name="city" required><option value="">Selecione</option>${cities.map((city) => `<option${row.city === city ? " selected" : ""}>${safe(city)}</option>`).join("")}</select></label></div>
-<label>Local e endereço<input name="location" required maxlength="300" value="${safe(row.location)}"></label>
+<label>Município<select name="city"><option value="">Selecione</option>${cities.map((city) => `<option${row.city === city ? " selected" : ""}>${safe(city)}</option>`).join("")}</select></label></div>
+<label>Local e endereço<input name="location" maxlength="300" value="${safe(row.location)}"></label>
+<div class="columns"><label>Data de início<input name="start_date" type="date" value="${safe(eventDay(row))}"></label>
+<label>Horário de início (opcional)<input name="start_time" type="time" value="${safe(time)}"></label>
+<label>Data final (opcional)<input name="end_date" type="date" value="${safe(existingEnd)}"></label>
+<label>Horário final (opcional)<input name="end_time" type="time" value="${safe(existingEndAt)}"></label></div>
+<p>Para publicar, preencha título, data de início e local. Deixe em branco horário ou entrada que ainda não estiverem confirmados. Para um evento de um só dia, informe só o horário final, se souber.</p>
 <label>Entrada<input name="price" maxlength="180" value="${safe(row.price)}" placeholder="Gratuito, pago ou valor informado"></label>
 <label>Resumo<textarea name="summary" maxlength="500" rows="2">${safe(row.summary)}</textarea></label>
-<label>Descrição<textarea name="full_description" maxlength="2500" rows="5">${safe(row.full_description)}</textarea></label>
+<label>Descrição<textarea name="full_description" maxlength="16000" rows="8">${safe(row.full_description)}</textarea></label>
 <p class="notice">Se o local ou a cidade mudar, o pino anterior é removido até que o novo ponto seja conferido.</p>
-<label>Visibilidade<select name="visibility"><option value="publicado"${row.review_status === "publicado" ? " selected" : ""}>Publicado na agenda</option><option value="oculto"${row.review_status !== "publicado" ? " selected" : ""}>Não publicado</option></select></label>
+<label>Visibilidade<select name="visibility"><option value="publicado"${isPublishedReviewStatus(row.review_status) ? " selected" : ""}>Publicado na agenda</option><option value="oculto"${!isPublishedReviewStatus(row.review_status) ? " selected" : ""}>Não publicado</option></select></label>
 <button>Salvar alterações</button></form>`);
 }
 
@@ -343,11 +420,40 @@ async function editEvent(c: Config, a: Session, id: string, data: URLSearchParam
   const take = (key: string, max: number) => data.get(key)?.trim().slice(0, max) || null;
   const title = take("title", 160), city = take("city", 80), location = take("location", 300);
   const visibility = data.get("visibility");
-  if (!title || !city || !cities.includes(city) || !location || (visibility !== "oculto" && visibility !== "publicado")) return redirect(path + "?status=invalido");
-  if (visibility === "publicado" && !row.event_date) return redirect(path + "?status=invalido");
+  if ((city && !cities.includes(city)) || (visibility !== "oculto" && visibility !== "publicado")) return redirect(path + "?status=invalido");
+  const day = data.has("start_date") ? take("start_date", 12) : eventDay(row) || null;
+  const time = data.has("start_time") ? take("start_time", 8) : hasEventTime(row) ? eventDateTimeInputValue(row.event_date).slice(11) : null;
+  const validTime = (value: string | null) => !value || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const endDay = data.has("end_date") ? take("end_date", 12) : typeof row.extracted_data?.end_date === "string" ? row.extracted_data.end_date : null;
+  const endTime = data.has("end_time") ? take("end_time", 8) : typeof row.extracted_data?.ends_at === "string" ? eventDateTimeInputValue(row.extracted_data.ends_at).slice(11) : null;
+  if ((day && !validEventDay(day)) || !validTime(time) || !validTime(endTime) ||
+      ((time || endDay || endTime) && !day) || (endDay && (!validEventDay(endDay) || endDay < day!)) ||
+      (day && (endDay || day) === day && time && endTime && endTime < time) ||
+      (visibility === "publicado" && (!title || !location || !day))) {
+    return redirect(path + "?status=invalido");
+  }
+  const event_date = day ? eventDateTimeInputToIso(day + "T" + (time || "00:00")) : null;
+  const endsAt = day && endTime ? eventDateTimeInputToIso((endDay || day) + "T" + endTime) : null;
+  const price = take("price", 180);
+  const extractedData = { ...(row.extracted_data || {}), time_was_informed: !!time };
+  const metadata = { ...extractedData } as Record<string, unknown>;
+  if (endDay) metadata.end_date = endDay; else delete metadata.end_date;
+  if (Array.isArray(metadata.program_dates)) {
+    if (day) {
+      const programDates = metadata.program_dates.filter(validEventDay).filter((value) => value >= day && (!endDay || value <= endDay));
+      if (programDates.length) metadata.program_dates = programDates;
+      else delete metadata.program_dates;
+    } else delete metadata.program_dates;
+  }
+  if (endsAt) metadata.ends_at = endsAt; else delete metadata.ends_at;
+  const trackedKeys = new Set(["nome", "data", "local", "horario", "entrada"]);
+  const missing_fields = [...(row.missing_fields || []).filter((value) => !trackedKeys.has(value)),
+    ...(!title ? ["nome"] : []), ...(!day ? ["data"] : []), ...(!location ? ["local"] : []), ...(!time ? ["horario"] : []),
+    ...(eventPriceFilterKind(price) === "unknown" ? ["entrada"] : [])];
   const patch = {
-    title, city, location, category: take("category", 80), price: take("price", 180), summary: take("summary", 500), full_description: take("full_description", 2500),
-    review_status: visibility === "publicado" ? "publicado" : row.review_status === "publicado" ? "pendente" : row.review_status,
+    title, city, location, category: take("category", 80), price, summary: take("summary", 500), full_description: take("full_description", 16000),
+    review_status: visibility === "publicado" ? "publicado" : isPublishedReviewStatus(row.review_status) ? "pendente" : row.review_status,
+    event_date, time_was_informed: !!time, extracted_data: metadata, missing_fields,
     ...(city !== row.city || location !== row.location ? { latitude: null, longitude: null } : {}),
     reviewed_by: a.id, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   };
@@ -359,7 +465,7 @@ async function editEvent(c: Config, a: Session, id: string, data: URLSearchParam
   return redirect(path + "?status=salvo");
 }
 
-const style = `*{box-sizing:border-box}body{margin:0;background:#fffcf7;color:#27241f;font:16px/1.5 system-ui,sans-serif}header{background:#a4211b;color:#fff;padding:1rem max(1rem,calc((100% - 54rem)/2));display:flex;align-items:center;gap:1rem}header a{color:#fff;font:bold 1.4rem Georgia,serif}.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem}main{max-width:56rem;margin:auto;padding:1.2rem 1rem 3rem}h1{font:700 clamp(2rem,6vw,3rem)/1.15 Georgia,serif;margin:.6rem 0 1rem}form,label{display:grid;gap:.45rem}form{gap:.9rem;margin:1rem 0}input,textarea,select,button{font:inherit}input,textarea,select{width:100%;border:1px solid #c6b8a6;padding:.6rem;border-radius:.5rem;background:#fff;color:#27241f}input:focus,textarea:focus,select:focus{outline:2px solid #a4211b;outline-offset:2px}button{justify-self:start;border:0;border-radius:.55rem;padding:.55rem 1rem;font-weight:700;background:#a4211b;color:#fff;cursor:pointer}.secondary{border:1px solid #a4211b;background:#fff;color:#861811}.item{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.8rem;background:#fff;border:1px solid #dfd0bb;border-radius:.65rem;margin:.5rem 0;color:inherit;text-decoration:none}.item:hover,.item:focus-visible{border-color:#a4211b}.item small{display:block;color:#55493c}.badge,.notice{background:#fae5b1;color:#572810;padding:.35rem .65rem;border-radius:.5rem}.badge{font-size:.8rem;white-space:nowrap}a{color:#861811}.columns{display:grid;gap:1rem}@media(min-width:35rem){.columns{grid-template-columns:1fr 1fr}}`;
+const style = `*{box-sizing:border-box}body{margin:0;background:#fffcf7;color:#27241f;font:16px/1.5 system-ui,sans-serif}header{background:#a4211b;color:#fff;padding:1rem max(1rem,calc((100% - 54rem)/2));display:flex;align-items:center;gap:1rem}header a{color:#fff;font:bold 1.4rem Georgia,serif}.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem}main{max-width:56rem;margin:auto;padding:1.2rem 1rem 3rem}h1{font:700 clamp(2rem,6vw,3rem)/1.15 Georgia,serif;margin:.6rem 0 1rem}form,label{display:grid;gap:.45rem}form{gap:.9rem;margin:1rem 0}input,textarea,select,button{font:inherit}input,textarea,select{width:100%;border:1px solid #c6b8a6;padding:.6rem;border-radius:.5rem;background:#fff;color:#27241f}input:focus,textarea:focus,select:focus{outline:2px solid #a4211b;outline-offset:2px}button{justify-self:start;border:0;border-radius:.55rem;padding:.55rem 1rem;font-weight:700;background:#a4211b;color:#fff;cursor:pointer}.secondary{border:1px solid #a4211b;background:#fff;color:#861811}.item{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.8rem;background:#fff;border:1px solid #dfd0bb;border-radius:.65rem;margin:.5rem 0;color:inherit;text-decoration:none}.item:hover,.item:focus-visible{border-color:#a4211b}.item small{display:block;color:#55493c}.badge,.notice{background:#fae5b1;color:#572810;padding:.35rem .65rem;border-radius:.5rem}.badge{font-size:.8rem;white-space:nowrap}a{color:#861811}.queue-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}.queue-tabs a{border:1px solid #c6b8a6;padding:.45rem .65rem;border-radius:.5rem}.queue-tabs a[aria-current]{background:#861811;color:white}.item-pending{border-inline-start:4px solid #9e621d}.item .missing{color:#78420d;font-weight:700}.event-list{margin:1.75rem 0}.columns{display:grid;gap:1rem}@media(min-width:35rem){.columns{grid-template-columns:1fr 1fr}}`;
 
 const inviteScript = `(async () => {
   if(!location.hash) return;
@@ -437,7 +543,7 @@ export async function handleTramaAdmin(request: Request): Promise<Response | nul
     if (path === "/admin/alterar-senha") {
       return isGet ? changePasswordPage(url.searchParams.get("status")) : await changePassword(c, a, data!);
     }
-    if (path === "/admin" && isGet) return dashboard(await fetchEvents(c, a), url.searchParams.get("status"));
+    if (path === "/admin" && isGet) return dashboard(await fetchEvents(c, a), url.searchParams.get("status"), url.searchParams.get("fila"));
     if (eventId && isGet) {
       const [row] = await fetchEvents(c, a, eventId);
       return row ? edit(row, url.searchParams.get("status")) : page("Evento não encontrado", '<p><a href="/admin">Voltar ao painel</a></p>', 404);

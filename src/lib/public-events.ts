@@ -1,4 +1,4 @@
-import { eventDateKey } from "@/lib/event-datetime";
+import { eventDateKey, validEventDay } from "@/lib/event-datetime";
 import { eventPriceFilterKind, formatEventPrice } from "@/lib/event-price";
 import { expandPublishedRecurringRows } from "@/lib/recurrence.server";
 import { isPublishedReviewStatus } from "@/lib/workflow-status";
@@ -50,11 +50,31 @@ export function buildPublicAgendaEvents(
       const rawPrice =
         typeof row.price === "string" || typeof row.price === "number" ? row.price : null;
 
+      const extracted = row.extracted_data && typeof row.extracted_data === "object" && !Array.isArray(row.extracted_data)
+        ? row.extracted_data as Record<string, unknown> : null;
+      const start = publicEventDate ? eventDateKey(publicEventDate) : "";
+      const rawEndValue = row.event_ends_at ?? extracted?.ends_at;
+      const rawEndAt = typeof rawEndValue === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(rawEndValue)
+        ? rawEndValue : null;
+      const endsAtDay = rawEndAt ? eventDateKey(rawEndAt) : "";
+      const rawProgramDates = row.program_dates ?? extracted?.program_dates;
+      const programDates = Array.isArray(rawProgramDates)
+        ? [...new Set(rawProgramDates.filter(validEventDay))].filter((day) => !!start && day >= start).sort()
+        : [];
+      const rawEndDay = row.event_end_date ?? extracted?.end_date;
+      const endDay = [validEventDay(rawEndDay) ? rawEndDay : "", endsAtDay, programDates[programDates.length - 1] || ""]
+        .filter((day) => day && start && day >= start).sort().pop() || null;
+      const endsAt = rawEndAt && endsAtDay && endsAtDay === endDay &&
+        (!eventDate || timeWasInformed(row) === false || Date.parse(rawEndAt) >= Date.parse(eventDate)) ? rawEndAt : null;
+
       return {
         ...row,
         id: String(row.id || ""),
         title: typeof row.title === "string" ? row.title : null,
         event_date: publicEventDate,
+        event_end_date: endDay,
+        event_ends_at: endsAt,
+        program_dates: programDates.length ? programDates : null,
         source_url: typeof row.source_url === "string" ? row.source_url : null,
         location: typeof row.location === "string" ? row.location : null,
         keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : null,
@@ -63,5 +83,7 @@ export function buildPublicAgendaEvents(
       };
     });
 
-  return expandPublishedRecurringRows(publishedRows, options);
+  return expandPublishedRecurringRows(publishedRows, options).map(({ extracted_data: _privateMetadata, ...row }) =>
+    row.recurrence_date ? { ...row, event_end_date: null, event_ends_at: null, program_dates: null } : row,
+  );
 }
