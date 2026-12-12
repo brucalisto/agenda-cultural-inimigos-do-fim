@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./agenda-map.css";
+import mapBoundaries from "@/lib/trama-map-boundaries.json";
 import {
   ArrowRight,
   AtSign,
@@ -79,6 +80,7 @@ type MapInstance = {
   setView: (point: [number, number], zoom: number) => void;
   fitBounds: (bounds: unknown, options: { padding: [number, number]; maxZoom: number }) => void;
   invalidateSize: () => void;
+  createPane: (name: string) => HTMLElement;
   remove: () => void;
 };
 
@@ -89,6 +91,7 @@ type MapLayer = {
 type MapApi = {
   map: (element: HTMLElement, options: { scrollWheelZoom: boolean }) => MapInstance;
   tileLayer: (url: string, options: object) => MapLayer;
+  geoJSON: (geojson: unknown, options: object) => MapLayer;
   marker: (point: [number, number], options: object) => MapLayer;
   divIcon: (options: object) => unknown;
   featureGroup: (layers: MapLayer[]) => { getBounds: () => unknown };
@@ -433,9 +436,17 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
       const map = leaflet.map(element.current, { scrollWheelZoom: false });
       instance.current = map;
       map.setView([-23.62, -45.41], 9);
+      map.createPane("regional-base").style.zIndex = "190";
+      leaflet.geoJSON(mapBoundaries, {
+        pane: "regional-base",
+        interactive: false,
+        attribution: 'Malha municipal: <a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html">IBGE</a>',
+        style: { className: "trama-municipality", color: "#55745b", weight: 1.3, fillColor: "#d7e4c4", fillOpacity: 1 },
+      }).addTo(map);
       leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 19,
+        errorTileUrl: "",
       }).addTo(map);
       const layers = places.map((group) => {
         const first = group[0];
@@ -684,7 +695,19 @@ function PublicAgenda() {
 
   return (
     <div className="min-h-screen bg-[#fffcf7] text-[#27241f]">
-      <EcosystemHeader />
+      {import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1" ? (
+        <header className="sticky top-0 z-40 border-b border-[#dfd0bb] bg-[#fffcf7]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <Link to="/agenda" className="inline-flex items-center gap-2 font-serif text-xl font-black text-[#27241f]" aria-label="Trama: agenda cultural">
+              <img src="/trama-marca.svg" alt="" width={36} height={36} className="size-9" /> Trama
+            </Link>
+            <nav aria-label="Navegação principal" className="flex items-center gap-3 text-sm font-bold sm:gap-6">
+              <Link to="/agenda" aria-current="page" className="rounded-md bg-[#ad231b] px-3 py-2 text-white">Agenda</Link>
+              <Link to="/quem-somos" className="text-[#75251e] underline-offset-4 hover:underline">Quem somos</Link>
+            </nav>
+          </div>
+        </header>
+      ) : <EcosystemHeader />}
       <main>
       <section aria-label="Trama, agenda cultural do Litoral Norte" className="bg-[#242c24]">
         <h1 className="sr-only">Trama: agenda cultural do Litoral Norte</h1>

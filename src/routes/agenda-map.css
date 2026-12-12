@@ -30,3 +30,5 @@
 }
 .trama-map-popup button:hover,
 .trama-map-popup button:focus-visible { text-decoration: underline; }
+
+#mapa-cultural .leaflet-container { background: #d7edf2; }
