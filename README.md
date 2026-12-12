@@ -32,3 +32,7 @@ npm run dev
 ## Vercel brand preview
 
 Use the Vercel Nitro preset with `VERCEL=1` and build with `TRAMA_DESIGN_PREVIEW=1 bun run build`. The visual preview does not connect to a database, accept writes, or expose admin/webhook endpoints. Do not use it for account or integrations testing. Production backend and secret configuration are separate.
+
+## Identidade visual
+
+[Arquivos da marca e guia de cores](assets/identidade-visual/README.md).
