@@ -367,15 +367,16 @@ async function fetchEvents(c: Config, a: Session, id?: string) {
 
 function rowTitle(row: EventRow) {
   const published = isPublishedReviewStatus(row.review_status);
-  const missing = published ? detailsMissing(row) : requiredMissing(row);
-  const reason = published ? "" : reviewReason(row);
-  return `<a class="item${missing.length ? " item-pending" : ""}" href="/admin/evento/${safe(row.id)}"><span><strong>${safe(row.title || "Evento sem título")}</strong><small>${safe(row.city || "Cidade não informada")} · ${safe(date(row))}</small>${missing.length ? `<small class="missing">A conferir: ${safe(missing.join(", "))}</small>` : ""}${reason ? `<small>${safe(reason)}</small>` : ""}</span><span class="badge">${published ? "Publicado" : "Não publicado"}</span></a>`;
+  const grouped = row.review_status === "agrupado";
+  const missing = grouped ? [] : published ? detailsMissing(row) : requiredMissing(row);
+  const reason = published || grouped ? "" : reviewReason(row);
+  return `<a class="item${missing.length ? " item-pending" : ""}" href="/admin/evento/${safe(row.id)}"><span><strong>${safe(row.title || "Evento sem título")}</strong><small>${safe(row.city || "Cidade não informada")} · ${safe(date(row))}</small>${missing.length ? `<small class="missing">A conferir: ${safe(missing.join(", "))}</small>` : ""}${reason ? `<small>${safe(reason)}</small>` : ""}</span><span class="badge">${published ? "Publicado" : grouped ? "Agrupado" : "Não publicado"}</span></a>`;
 }
 
 function dashboard(rows: EventRow[], status: string | null, filter: string | null) {
   const valid = rows.filter((row) => ID.test(row.id));
   const pendingPublic = valid.filter((row) => isPublishedReviewStatus(row.review_status) && detailsMissing(row).length);
-  const pendingPrivate = valid.filter((row) => isReviewAwaitingAction(row.review_status) && (requiredMissing(row).length || reviewReason(row)));
+  const pendingPrivate = valid.filter((row) => row.review_status !== "agrupado" && isReviewAwaitingAction(row.review_status) && (requiredMissing(row).length || reviewReason(row)));
   const pendingIds = new Set([...pendingPublic, ...pendingPrivate].map((row) => row.id));
   const other = valid.filter((row) => !pendingIds.has(row.id));
   const chosen = filter === "publicados" || filter === "privados" ? filter : "todos";
@@ -389,6 +390,7 @@ ${chosen === "todos" ? list("Demais eventos", "Programação completa e outros r
 }
 
 function edit(row: EventRow, status: string | null) {
+  if (row.review_status === "agrupado") return page("Evento agrupado", `<p><a href="/admin">Voltar ao painel</a></p><p>Este registro faz parte de uma programação maior. A edição deve ser feita na ficha do evento principal.</p>${sourceLink(row.source_url)}`);
   const time = hasEventTime(row) ? eventDateTimeInputValue(row.event_date).slice(11) : "";
   const existingEnd = typeof row.extracted_data?.end_date === "string" && validEventDay(row.extracted_data.end_date) ? row.extracted_data.end_date : "";
   const existingEndAt = typeof row.extracted_data?.ends_at === "string" ? eventDateTimeInputValue(row.extracted_data.ends_at).slice(11) : "";
@@ -416,6 +418,7 @@ async function editEvent(c: Config, a: Session, id: string, data: URLSearchParam
   const path = "/admin/evento/" + id;
   const [row] = await fetchEvents(c, a, id);
   if (!row) return page("Evento não encontrado", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
+  if (row.review_status === "agrupado") return page("Evento agrupado", "<p>Edite a ficha do evento principal.</p>", 409);
   if (data.get("updated_at") !== row.updated_at) return redirect(path + "?status=conflito");
   const take = (key: string, max: number) => data.get(key)?.trim().slice(0, max) || null;
   const title = take("title", 160), city = take("city", 80), location = take("location", 300);

@@ -176,6 +176,15 @@ response=await handleTramaAdmin(req("/admin/evento/"+id,{cookie:authCookie,form:
 assert.equal(response.headers.get("Location"),"/admin/evento/"+id+"?status=salvo");
 assert.deepEqual(patch.missing_fields,["data","local","horario","entrada"]);
 assert.equal(patch.review_status,"pendente");
+event={...baseEvent, event_date:null, location:null, review_status:"agrupado", extracted_data:{review_reason:"duplicate"}};
+response=await handleTramaAdmin(req("/admin?fila=privados",{cookie:authCookie}));
+assert.doesNotMatch(await response.text(),/Evento &lt;em&gt;rascunho|duplicate/);
+response=await handleTramaAdmin(req("/admin",{cookie:authCookie}));
+assert.match(await response.text(),/>Agrupado<\/span>/);
+response=await handleTramaAdmin(req("/admin/evento/"+id,{cookie:authCookie}));
+assert.match(await response.text(),/edição deve ser feita na ficha do evento principal/);
+response=await handleTramaAdmin(req("/admin/evento/"+id,{cookie:authCookie,form:eventForm}));
+assert.equal(response.status,409);
 event=baseEvent;
 
 response=await handleTramaAdmin(req("/admin/sessao",{form:{mode:"invite",refresh:"synthetic-refresh-test",access:token}}));
