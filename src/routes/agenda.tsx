@@ -89,8 +89,7 @@ type MapLayer = {
   bindPopup: (content: HTMLElement, options?: { maxWidth: number }) => MapLayer;
 };
 type MapApi = {
-  map: (element: HTMLElement, options: { scrollWheelZoom: boolean }) => MapInstance;
-  tileLayer: (url: string, options: object) => MapLayer;
+  map: (element: HTMLElement, options: object) => MapInstance;
   geoJSON: (geojson: unknown, options: object) => MapLayer;
   marker: (point: [number, number], options: object) => MapLayer;
   divIcon: (options: object) => unknown;
@@ -433,7 +432,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
     let observer: ResizeObserver | undefined;
     loadMap().then((leaflet) => {
       if (!active || !element.current) return;
-      const map = leaflet.map(element.current, { scrollWheelZoom: false });
+      const map = leaflet.map(element.current, { scrollWheelZoom: false, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
       instance.current = map;
       map.setView([-23.62, -45.41], 9);
       map.createPane("regional-base").style.zIndex = "190";
@@ -442,11 +441,6 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
         interactive: false,
         attribution: 'Malha municipal: <a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html">IBGE</a>',
         style: { className: "trama-municipality", color: "#55745b", weight: 1.3, fillColor: "#d7e4c4", fillOpacity: 1 },
-      }).addTo(map);
-      leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 19,
-        errorTileUrl: "",
       }).addTo(map);
       const layers = places.map((group) => {
         const first = group[0];
@@ -477,7 +471,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
       });
       if (layers.length) map.fitBounds(leaflet.featureGroup(layers).getBounds(), { padding: [28, 28], maxZoom: 13 });
       if (typeof ResizeObserver !== "undefined") {
-        observer = new ResizeObserver(() => map.invalidateSize());
+        observer = new ResizeObserver(() => { if (active) map.invalidateSize(); });
         observer.observe(element.current);
       }
       setFailed(false);
@@ -514,7 +508,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
         {locationNotice ? <p role="status" className="mb-2 text-sm text-[#55493c]">{locationNotice}</p> : null}
         <div className="isolate overflow-hidden rounded-2xl border border-[#d7b891] bg-white shadow-sm">
           <div ref={element} aria-label="Mapa dos eventos com localização confirmada" role="region" className="h-[330px] w-full bg-[#eff1ea] sm:h-[465px]" />
-          {failed ? <p role="alert" className="p-4 text-sm">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#ad231b] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : !mapped.length ? <p className="p-4 text-center text-sm text-[#55493c]">Nenhum resultado tem ponto confirmado neste filtro. Consulte a programação para ver os endereços disponíveis.</p> : <p className="px-4 py-3 text-xs text-[#55493c]">Toque em um pin para ver os eventos naquele local. Eventos sem coordenadas confirmadas continuam na programação.</p>}
+          {failed ? <p role="alert" className="p-4 text-sm">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#ad231b] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : !mapped.length ? <p className="p-4 text-center text-sm text-[#55493c]">Nenhum resultado tem ponto confirmado neste filtro. Consulte a programação para ver os endereços disponíveis.</p> : <p className="px-4 py-3 text-xs text-[#55493c]">Toque em um pin para ver os eventos naquele local. Para ruas e trajeto, abra o local no Google Maps pelos detalhes do evento.</p>}
         </div>
       </div>
     </section>
@@ -883,6 +877,11 @@ function PublicAgenda() {
                 <p className="flex gap-2"><MapPin className="h-5 w-5 text-amber-500" />{eventLocationLabel(selected)}</p>
               </div>
               <p className="whitespace-pre-wrap leading-7 text-[#5f574d]">{selected.full_description || selected.summary}</p>
+              {selected.latitude != null && selected.longitude != null && Number.isFinite(selected.latitude) && Number.isFinite(selected.longitude) ? (
+                <a className="inline-flex items-center gap-2 text-sm font-bold text-[#861811] underline underline-offset-4"
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selected.latitude},${selected.longitude}`)}`}
+                  target="_blank" rel="noreferrer"><MapPin className="size-4" /> Abrir local no Google Maps</a>
+              ) : null}
               {selected.contact_phone || selected.contact_instagram ? (
                 <div className="space-y-3 rounded-2xl border border-[#e1d5c5] bg-white p-4">
                   <p className="flex items-center gap-2 font-bold text-[#8f3525]"><Ticket className="h-5 w-5" /> Contato{selected.contact_name ? ` — ${selected.contact_name}` : ""}</p>
