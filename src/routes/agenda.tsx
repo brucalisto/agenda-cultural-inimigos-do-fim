@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./agenda-map.css";
 import {
   ArrowRight,
   AtSign,
@@ -45,7 +46,7 @@ import {
   todayEventDateKey,
 } from "@/lib/event-datetime";
 
-export const Route = createFileRoute("/agenda")({ head: () => ({ meta: [{ title: "Agenda Cultural | Trama" }] }), component: PublicAgenda });
+export const Route = createFileRoute("/agenda")({ head: () => ({ meta: [{ title: "Agenda Cultural | Trama" }], links: [{ rel: "stylesheet", href: "/leaflet/leaflet.css" }] }), component: PublicAgenda });
 
 type EventItem = {
   id: string;
@@ -74,28 +75,51 @@ type EventItem = {
 type PriceFilter = "all" | "free" | "paid" | "unknown";
 type ViewMode = "list" | "cards" | "calendar";
 
-type MapApi = {
-  map: (element: HTMLElement) => {
-    setView: (point: [number, number], zoom: number) => unknown;
-    fitBounds: (bounds: unknown, options: object) => void;
-    remove: () => void;
-  };
-  tileLayer: (url: string, options: object) => { addTo: (map: unknown) => unknown };
-  marker: (point: [number, number]) => {
-    addTo: (map: unknown) => { bindPopup: (html: string) => unknown };
-  };
-  featureGroup: (layers: unknown[]) => { getBounds: () => unknown };
+type MapInstance = {
+  setView: (point: [number, number], zoom: number) => void;
+  fitBounds: (bounds: unknown, options: { padding: [number, number]; maxZoom: number }) => void;
+  invalidateSize: () => void;
+  remove: () => void;
 };
+
+type MapLayer = {
+  addTo: (map: MapInstance) => MapLayer;
+  bindPopup: (content: HTMLElement, options?: { maxWidth: number }) => MapLayer;
+};
+type MapApi = {
+  map: (element: HTMLElement, options: { scrollWheelZoom: boolean }) => MapInstance;
+  tileLayer: (url: string, options: object) => MapLayer;
+  marker: (point: [number, number], options: object) => MapLayer;
+  divIcon: (options: object) => unknown;
+  featureGroup: (layers: MapLayer[]) => { getBounds: () => unknown };
+};
+let leafletRequest: Promise<MapApi> | undefined;
+function loadMap(): Promise<MapApi> {
+  if (leafletRequest) return leafletRequest;
+  leafletRequest = new Promise<MapApi>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/leaflet/leaflet.js";
+    script.async = true;
+    script.onload = () => {
+      const leaflet = (window as Window & { L?: MapApi }).L;
+      if (leaflet) resolve(leaflet);
+      else { script.remove(); reject(new Error("Mapa indisponível")); }
+    };
+    script.onerror = () => { script.remove(); reject(new Error("Mapa indisponível")); };
+    document.head.appendChild(script);
+  }).catch((error) => { leafletRequest = undefined; throw error; });
+  return leafletRequest;
+}
 
 const dateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const todayKey = () => todayEventDateKey();
-const normalize = (value: string | null | undefined) => (value || "").trim().toLowerCase();
+const normalize = (value: string | null | undefined) => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
 const priceKind = (price: string | null): Exclude<PriceFilter, "all"> => {
   if (!price?.trim()) return "unknown";
   const value = normalize(price);
-  return ["0", "0.00", "0,00"].includes(value) || /grátis|gratuito|entrada franca/.test(value)
+  return ["0", "0.00", "0,00"].includes(value) || /gratis|gratuito|entrada franca/.test(value)
     ? "free"
     : "paid";
 };
@@ -105,9 +129,9 @@ const priceLabel = (event: EventItem) =>
     ? "Gratuito"
     : priceKind(event.price) === "unknown"
       ? "Valor não informado"
-      : /^r\$/i.test(event.price || "")
-        ? event.price
-        : `R$ ${event.price}`;
+      : /^\d+(?:[.,]\d+)?$/.test(event.price?.trim() || "")
+        ? `R$ ${event.price}`
+        : event.price;
 
 const eventCity = (event: EventItem) => {
   if (event.city?.trim()) return event.city.trim();
@@ -158,7 +182,7 @@ function ViewSelector({ view, onView }: { view: ViewMode; onView: (view: ViewMod
             aria-pressed={view === value}
             className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition ${
               view === value
-                ? "bg-[#f1dfbb] text-[#8f3525] shadow-sm"
+                ? "bg-[#fae2a6] text-[#8f3525] shadow-sm"
                 : "text-[#665b4d] hover:bg-[#f8efe0]"
             }`}
           >
@@ -189,7 +213,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
       <div className="p-4">
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="rounded-2xl border border-[#e5d8c4] bg-[#fffaf0] px-3 py-2 text-center">
-            <span className="block text-[10px] font-bold uppercase tracking-widest text-[#a43a28]">
+            <span className="block text-[10px] font-bold uppercase tracking-widest text-[#ad231b]">
               {formatEventDate(event.event_date, { month: "short" }).replace(".", "")}
             </span>
             <span className="block text-2xl font-black leading-none">
@@ -213,7 +237,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
             </span>
           </div>
         </div>
-        <h3 className="line-clamp-2 text-base font-extrabold leading-tight text-[#292620] group-hover:text-[#a43a28]">
+        <h3 className="line-clamp-2 text-base font-extrabold leading-tight text-[#292620] group-hover:text-[#ad231b]">
           {event.title || "Evento cultural"}
         </h3>
         <div className="mt-4 space-y-2 border-t border-[#eee4d6] pt-4 text-xs text-[#5f574d]">
@@ -226,7 +250,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
             <span className="line-clamp-2">{eventLocationLabel(event)}</span>
           </p>
         </div>
-        <span className="mt-4 flex items-center gap-2 text-xs font-bold text-[#a43a28]">
+        <span className="mt-4 flex items-center gap-2 text-xs font-bold text-[#ad231b]">
           Ver detalhes <ArrowRight className="h-4 w-4" />
         </span>
       </div>
@@ -249,7 +273,7 @@ function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: Eve
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate font-extrabold text-[#292620] group-hover:text-[#a43a28]">
+          <h3 className="truncate font-extrabold text-[#292620] group-hover:text-[#ad231b]">
             {event.title || "Evento cultural"}
           </h3>
           <span className="rounded-full bg-[#f1eadf] px-2 py-1 text-[10px] text-[#665b4d]">
@@ -275,7 +299,7 @@ function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: Eve
           {priceLabel(event)}
         </span>
       </div>
-      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#a43a28] md:justify-self-end">
+      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#ad231b] md:justify-self-end">
         Detalhes <ArrowRight className="h-4 w-4" />
       </span>
     </button>
@@ -312,7 +336,7 @@ function FeaturedEvents({ events, onSelect }: { events: EventItem[]; onSelect: (
   return (
     <section className="bg-[#fffaf0] px-5 py-14">
       <div className="mx-auto max-w-7xl">
-        <p className="text-xs font-black uppercase tracking-[.24em] text-[#a43a28]">Escolhas da curadoria</p>
+        <p className="text-xs font-black uppercase tracking-[.24em] text-[#ad231b]">Escolhas da curadoria</p>
         <h2 className="mb-7 mt-2 font-serif text-4xl font-black text-[#2b2823]">Destaques</h2>
         {events.length === 1 ? feature(events[0]) : (
           <Carousel opts={{ loop: true }}>
@@ -353,9 +377,9 @@ function MonthCalendar({
   return (
     <div className="overflow-hidden rounded-[1.75rem] border border-[#dfd3c2] bg-white">
       <div className="flex items-center justify-between border-b border-[#e4d9c9] p-5">
-        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="text-[#a43a28] hover:bg-[#f5e8d2]"><ChevronLeft /></Button>
+        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="text-[#ad231b] hover:bg-[#f5e8d2]"><ChevronLeft /></Button>
         <h2 className="text-lg font-extrabold capitalize">{month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</h2>
-        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="text-[#a43a28] hover:bg-[#f5e8d2]"><ChevronRight /></Button>
+        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="text-[#ad231b] hover:bg-[#f5e8d2]"><ChevronRight /></Button>
       </div>
       <div className="grid grid-cols-7 border-b border-[#e4d9c9] text-center text-[10px] font-bold uppercase tracking-wider text-stone-500">
         {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day) => <div key={day} className="py-3">{day}</div>)}
@@ -374,7 +398,7 @@ function MonthCalendar({
               className={`min-h-20 border-b border-r border-[#eee5d8] p-2 text-left transition sm:min-h-28 ${current ? "text-[#292620]" : "text-stone-400"} ${count ? "hover:bg-[#fff5df]" : "cursor-default"}`}
             >
               <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm ${today ? "bg-amber-400 font-black text-black" : ""}`}>{day.getDate()}</span>
-              {count > 0 ? <span className="mt-2 block rounded-lg bg-[#f1dfbb] px-2 py-1 text-[10px] font-bold text-[#8b4c2a] sm:text-xs">{count} {count === 1 ? "evento" : "eventos"}</span> : null}
+              {count > 0 ? <span className="mt-2 block rounded-lg bg-[#fae2a6] px-2 py-1 text-[10px] font-bold text-[#8b4c2a] sm:text-xs">{count} {count === 1 ? "evento" : "eventos"}</span> : null}
             </button>
           );
         })}
@@ -383,71 +407,103 @@ function MonthCalendar({
   );
 }
 
-function EventsMap({ events }: { events: EventItem[] }) {
+function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event: EventItem) => void }) {
   const element = useRef<HTMLDivElement>(null);
-  const instance = useRef<{ setView: (point: [number, number], zoom: number) => unknown; remove: () => void } | null>(null);
-  const mapped = useMemo(() => events.filter((event) => Number.isFinite(event.latitude) && Number.isFinite(event.longitude)), [events]);
+  const instance = useRef<MapInstance | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [locationNotice, setLocationNotice] = useState("");
+  const mapped = useMemo(() => events.filter((event) => Number.isFinite(event.latitude) && Number.isFinite(event.longitude) && Math.abs(event.latitude!) <= 90 && Math.abs(event.longitude!) <= 180), [events]);
+  const places = useMemo(() => {
+    const groups = new Map<string, EventItem[]>();
+    for (const event of mapped) {
+      const key = `${event.latitude!.toFixed(5)},${event.longitude!.toFixed(5)}`;
+      const group = groups.get(key);
+      if (group) group.push(event);
+      else groups.set(key, [event]);
+    }
+    return [...groups.values()];
+  }, [mapped]);
 
   useEffect(() => {
-    if (!element.current) return;
-    const mount = () => {
-      const leaflet = (window as unknown as { L?: MapApi }).L;
-      if (!leaflet || !element.current || instance.current) return;
-      const map = leaflet.map(element.current);
+    let active = true;
+    let observer: ResizeObserver | undefined;
+    loadMap().then((leaflet) => {
+      if (!active || !element.current) return;
+      const map = leaflet.map(element.current, { scrollWheelZoom: false });
       instance.current = map;
       map.setView([-23.62, -45.41], 9);
-      leaflet.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(map);
-      const layers = mapped.map((event) => {
-        const title = (event.title || "Evento cultural").replace(/[<>]/g, "");
-        const local = (eventLocationLabel(event)).replace(/[<>]/g, "");
-        const marker = leaflet.marker([event.latitude as number, event.longitude as number]);
-        marker.addTo(map).bindPopup(`<strong>${title}</strong><br>${formatEventDateTime(event.event_date)}<br>${local}<br><a href="#evento-${event.id}">Ver evento</a>`);
+      leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19,
+      }).addTo(map);
+      const layers = places.map((group) => {
+        const first = group[0];
+        const marker = leaflet.marker([first.latitude!, first.longitude!], {
+          alt: group.length === 1 ? first.title || "Evento cultural" : `${group.length} eventos: ${eventLocationLabel(first)}`,
+          icon: leaflet.divIcon({
+            className: "trama-map-spot",
+            html: `<span>${group.length}</span>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+            popupAnchor: [0, -14],
+          }),
+        });
+        const popup = document.createElement("div");
+        popup.className = "trama-map-popup";
+        const title = document.createElement("strong");
+        title.textContent = eventLocationLabel(first);
+        popup.append(title);
+        for (const event of group) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = `${event.title || "Evento cultural"} · ${formatEventDateTime(event.event_date)}`;
+          button.addEventListener("click", () => onSelect(event));
+          popup.append(button);
+        }
+        marker.addTo(map).bindPopup(popup, { maxWidth: 265 });
         return marker;
       });
-      if (layers.length) map.fitBounds(leaflet.featureGroup(layers).getBounds(), { padding: [40, 40], maxZoom: 13 });
-    };
-
-    if ((window as unknown as { L?: MapApi }).L) mount();
-    else {
-      if (!document.querySelector("[data-leaflet-css]")) {
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-        link.dataset.leafletCss = "true";
-        document.head.appendChild(link);
+      if (layers.length) map.fitBounds(leaflet.featureGroup(layers).getBounds(), { padding: [28, 28], maxZoom: 13 });
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(() => map.invalidateSize());
+        observer.observe(element.current);
       }
-      const current = document.querySelector<HTMLScriptElement>("[data-leaflet-js]");
-      if (current) current.addEventListener("load", mount, { once: true });
-      else {
-        const script = document.createElement("script");
-        script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-        script.dataset.leafletJs = "true";
-        script.onload = mount;
-        document.body.appendChild(script);
-      }
-    }
+      setFailed(false);
+    }).catch(() => { if (active) setFailed(true); });
     return () => {
+      active = false;
+      observer?.disconnect();
       instance.current?.remove();
       instance.current = null;
     };
-  }, [mapped]);
+  }, [places, onSelect, attempt]);
 
-  const locate = () => navigator.geolocation?.getCurrentPosition(({ coords }) => instance.current?.setView([coords.latitude, coords.longitude], 12));
+  const locate = () => {
+    setLocationNotice("");
+    if (!navigator.geolocation) { setLocationNotice("O navegador não oferece geolocalização."); return; }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => instance.current?.setView([coords.latitude, coords.longitude], 12),
+      () => setLocationNotice("Não foi possível acessar sua localização. Você pode explorar o mapa manualmente."),
+      { timeout: 8000 },
+    );
+  };
 
   return (
-    <section className="bg-[#f4ede2] px-5 py-16">
+    <section id="mapa-cultural" className="scroll-mt-24 border-y border-[#dfd0bb] bg-[#faead5] px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.22em] text-[#687538]">Território e descoberta</p>
-            <h2 className="mt-2 font-serif text-4xl font-black">Explore o que está acontecendo perto de você</h2>
-            <p className="mt-3 text-[#756b5d]">Os pins acompanham os mesmos eventos publicados e filtrados exibidos acima.</p>
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#315645]">O litoral em movimento</p>
+            <h2 className="mt-1 font-serif text-3xl font-black sm:text-4xl">Mapa cultural</h2>
+            <p role="status" className="mt-2 text-sm text-[#55493c]">{mapped.length} de {events.length} eventos com ponto confirmado · {places.length} {places.length === 1 ? "local" : "locais"} no mapa.</p>
           </div>
-          <Button variant="outline" onClick={locate} className="rounded-full border-[#b7a78e] bg-white"><LocateFixed className="mr-2 h-4 w-4" />Usar minha localização</Button>
+          <Button variant="outline" onClick={locate} disabled={failed} className="rounded-full border-[#ad231b] bg-white text-[#861811] hover:bg-[#fff3df]"><LocateFixed className="h-4 w-4" />Usar minha localização</Button>
         </div>
-        <div className="overflow-hidden rounded-[2rem] border border-[#d8cbb8] bg-white shadow-xl">
-          <div ref={element} className="h-[480px] w-full" />
-          {!mapped.length ? <p className="p-4 text-center text-sm text-[#756b5d]">Estamos localizando os endereços dos eventos. Os pins aparecem automaticamente assim que as coordenadas são encontradas.</p> : null}
+        {locationNotice ? <p role="status" className="mb-2 text-sm text-[#55493c]">{locationNotice}</p> : null}
+        <div className="isolate overflow-hidden rounded-2xl border border-[#d7b891] bg-white shadow-sm">
+          <div ref={element} aria-label="Mapa dos eventos com localização confirmada" role="region" className="h-[330px] w-full bg-[#eff1ea] sm:h-[465px]" />
+          {failed ? <p role="alert" className="p-4 text-sm">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#ad231b] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : !mapped.length ? <p className="p-4 text-center text-sm text-[#55493c]">Nenhum resultado tem ponto confirmado neste filtro. Consulte a programação para ver os endereços disponíveis.</p> : <p className="px-4 py-3 text-xs text-[#55493c]">Toque em um pin para ver os eventos naquele local. Eventos sem coordenadas confirmadas continuam na programação.</p>}
         </div>
       </div>
     </section>
@@ -456,6 +512,7 @@ function EventsMap({ events }: { events: EventItem[] }) {
 
 function PublicAgenda() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [filtersReady, setFiltersReady] = useState(false);
   const [selected, setSelected] = useState<EventItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -492,6 +549,7 @@ function PublicAgenda() {
     const requestedView = params.get("visao");
     setView(requestedView === "cards" || requestedView === "calendar" || requestedView === "list" ? requestedView : "list");
 
+    setFiltersReady(true);
   }, []);
 
   useEffect(() => {
@@ -520,6 +578,7 @@ function PublicAgenda() {
   }, [reload]);
 
   useEffect(() => {
+    if (!filtersReady) return;
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     if (city !== "all") params.set("cidade", city);
@@ -529,8 +588,8 @@ function PublicAgenda() {
     if (appliedTo) params.set("ate", appliedTo);
     if (includePast && !appliedFrom && !appliedTo) params.set("datas", "todas");
     if (view !== "list") params.set("visao", view);
-    window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
-  }, [query, city, category, price, appliedFrom, appliedTo, includePast, view]);
+    window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}${window.location.hash}`);
+  }, [filtersReady, query, city, category, price, appliedFrom, appliedTo, includePast, view]);
 
   const cities = useMemo(
     () => [...new Set(events.map(eventCity).filter((value) => value !== "Não informada"))].sort((a, b) => a.localeCompare(b)),
@@ -608,8 +667,8 @@ function PublicAgenda() {
       end.setTime(start.getTime());
       end.setDate(start.getDate() + 1);
     }
-    if (period === "week") end.setDate(start.getDate() + 7);
-    if (period === "month") end.setMonth(start.getMonth() + 1);
+    if (period === "week") end.setDate(start.getDate() + 6);
+    if (period === "month") end.setDate(start.getDate() + 29);
     setFrom(dateKey(start));
     setTo(dateKey(end));
     setAppliedFrom(dateKey(start));
@@ -624,51 +683,44 @@ function PublicAgenda() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
+    <div className="min-h-screen bg-[#fffcf7] text-[#27241f]">
       <EcosystemHeader />
       <main>
-      <section className="overflow-hidden bg-[#a52f2c] text-[#fff7e8]">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[.22em] text-[#f2c24f]">Rede cultural do litoral</p>
-            <h1 className="mt-3 font-serif text-6xl font-bold leading-none tracking-tight sm:text-7xl lg:text-8xl">Trama</h1>
-            <p className="mt-4 font-serif text-2xl sm:text-3xl">Cultura que se tece em comunidade.</p>
-            <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-[#fff7e8]/90">Encontre eventos, conheça artistas e coletivos, e descubra quem você pode chamar para criar junto.</p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <a href="#programacao" className="rounded-xl bg-[#f2c24f] px-5 py-3 font-bold text-[#27241f] hover:bg-[#fff7e8]">Explorar programação</a>
-              <Link to="/quem-somos" className="font-semibold underline decoration-[#f2c24f] underline-offset-4">Conheça a Trama</Link>
-            </div>
-          </div>
-          <img src="/trama-tracado.svg" width={544} height={360} alt="" className="mx-auto max-h-56 w-full max-w-md md:max-h-none" />
-        </div>
+      <section aria-label="Trama, agenda cultural do Litoral Norte" className="bg-[#242c24]">
+        <h1 className="sr-only">Trama: agenda cultural do Litoral Norte</h1>
+        <img src="/trama-agenda-banner.webp" width={1774} height={887} alt="" fetchPriority="high" className="mx-auto block h-auto w-full max-w-[1440px]" />
       </section>
+      <nav aria-label="Atalhos da agenda" className="border-b border-[#dfd0bb] bg-[#981f18] px-4 py-3 text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
+          <a href="#buscar-eventos" className="py-1 underline-offset-4 hover:underline">Buscar eventos</a>
+          <a href="#categorias" className="py-1 underline-offset-4 hover:underline">Categorias</a>
+          <a href="#mapa-cultural" className="py-1 underline-offset-4 hover:underline">Mapa cultural</a>
+          <a href="#programacao" className="py-1 underline-offset-4 hover:underline">Programação</a>
+          <Link to="/quem-somos" className="py-1 text-[#ffe396] underline-offset-4 hover:underline">Conheça a Trama</Link>
+        </div>
+      </nav>
 
-      <FeaturedEvents events={featured} onSelect={setSelected} />
-
-      <section id="programacao" className="scroll-mt-24 border-b border-[#e2d6c5] bg-white px-5 py-8 sm:py-10">
+      <section id="buscar-eventos" className="scroll-mt-24 border-b border-[#dfd0bb] bg-white px-4 py-8 sm:px-6 sm:py-10">
         <div className="mx-auto max-w-7xl space-y-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.22em] text-[#a43a28]">Encontre sua próxima experiência</p>
-            <h2 className="mt-2 font-serif text-3xl font-black">Explore a programação</h2>
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#ad231b]">Encontre seu próximo rolê</p>
+            <h2 className="mt-1 font-serif text-3xl font-black sm:text-4xl">Buscar eventos</h2>
           </div>
-
-          <ViewSelector view={view} onView={setView} />
-
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_.8fr_.8fr_.8fr]">
             <div className="relative">
               <Search className="absolute left-4 top-3.5 h-5 w-5 text-stone-500" />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar evento, artista ou local" className="h-12 border-[#d8cbb8] bg-[#fffdf8] pl-12" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Buscar evento, artista ou local" placeholder="Evento, artista ou local" className="h-12 border-[#d8cbb8] bg-[#fffdf8] pl-12" />
             </div>
             <Select value={city} onValueChange={setCity}>
-              <SelectTrigger className="h-12 border-[#d8cbb8] bg-[#fffdf8]"><SelectValue placeholder="Cidade" /></SelectTrigger>
+              <SelectTrigger aria-label="Cidade" className="h-12 border-[#d8cbb8] bg-[#fffdf8]"><SelectValue placeholder="Cidade" /></SelectTrigger>
               <SelectContent><SelectItem value="all">Todas as cidades</SelectItem>{cities.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="h-12 border-[#d8cbb8] bg-[#fffdf8]"><SelectValue placeholder="Categoria" /></SelectTrigger>
+              <SelectTrigger aria-label="Categoria" className="h-12 border-[#d8cbb8] bg-[#fffdf8]"><SelectValue placeholder="Categoria" /></SelectTrigger>
               <SelectContent><SelectItem value="all">Todas as categorias</SelectItem>{categories.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={price} onValueChange={(value) => setPrice(value as PriceFilter)}>
-              <SelectTrigger className="h-12 border-[#d8cbb8] bg-[#fffdf8]"><SelectValue placeholder="Preço" /></SelectTrigger>
+              <SelectTrigger aria-label="Entrada" className="h-12 border-[#d8cbb8] bg-[#fffdf8]"><SelectValue placeholder="Preço" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos os valores</SelectItem>
                 <SelectItem value="free">Gratuitos</SelectItem>
@@ -687,25 +739,45 @@ function PublicAgenda() {
               ["Próximos 30 dias", "month"],
               ["Todas as datas", "all"],
             ].map(([label, value]) => (
-              <button key={value} onClick={() => setPeriod(value as "today" | "tomorrow" | "weekend" | "week" | "month" | "all")} className="rounded-full border border-[#d2b782] bg-[#fff8e8] px-3 py-1.5 font-semibold text-[#74452c] transition hover:bg-[#eed39d]">{label}</button>
+              <button key={value} onClick={() => setPeriod(value as "today" | "tomorrow" | "weekend" | "week" | "month" | "all")} className="rounded-full border border-[#d2b782] bg-[#fff8e8] px-3 py-1.5 font-semibold text-[#672b1f] transition hover:bg-[#eed39d]">{label}</button>
             ))}
             <Input type="date" value={from} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => setFrom(event.target.value)} aria-label="Data inicial" className="h-9 w-auto border-[#d8cbb8] bg-[#fffdf8]" />
             <span className="text-stone-600">até</span>
             <Input type="date" value={to} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => setTo(event.target.value)} aria-label="Data final" className="h-9 w-auto border-[#d8cbb8] bg-[#fffdf8]" />
-            <Button type="button" size="sm" onClick={applyPeriod} className="h-9 bg-[#a43a28] font-bold text-white hover:bg-[#843020]">Filtrar período</Button>
-            {hasFilters ? <button onClick={clearFilters} className="ml-auto flex items-center gap-1 text-[#756b5d] hover:text-[#a43a28]"><X className="h-4 w-4" /> Limpar filtros</button> : null}
+            <Button type="button" size="sm" onClick={applyPeriod} className="h-9 bg-[#ad231b] font-bold text-white hover:bg-[#861811]">Filtrar período</Button>
+            {hasFilters ? <button onClick={clearFilters} className="ml-auto flex items-center gap-1 text-[#55493c] hover:text-[#ad231b]"><X className="h-4 w-4" /> Limpar filtros</button> : null}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-10 sm:py-14">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[.2em] text-[#687538]">Programação cultural</p>
-            <h2 className="mt-2 font-serif text-4xl font-black">Eventos encontrados</h2>
+      <section id="categorias" className="scroll-mt-24 bg-[#fffcf7] px-4 py-8 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="font-serif text-2xl font-black sm:text-3xl">Explore por categoria</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {["all", ...categories].map((value) => (
+              <button key={value} type="button" onClick={() => setCategory(value)} aria-pressed={category === value}
+                className={`rounded-full border px-4 py-2 text-sm font-bold capitalize transition ${category === value ? "border-[#ad231b] bg-[#ad231b] text-white" : "border-[#d7b891] bg-white text-[#27241f] hover:border-[#ad231b] hover:text-[#ad231b]"}`}>
+                {value === "all" ? "Todas" : value}
+              </button>
+            ))}
           </div>
-          <span className="rounded-full bg-[#f1dfbb] px-4 py-2 text-sm font-black text-[#75442b]">{filtered.length} resultado{filtered.length === 1 ? "" : "s"}</span>
         </div>
+      </section>
+
+      <EventsMap events={filtered} onSelect={setSelected} />
+
+      <FeaturedEvents events={featured} onSelect={setSelected} />
+
+      <section id="programacao" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#315645]">Programação cultural</p>
+            <h2 className="mt-2 font-serif text-3xl font-black sm:text-4xl">Programação</h2>
+          </div>
+          <span className="rounded-full bg-[#fae2a6] px-4 py-2 text-sm font-black text-[#75442b]">{filtered.length} resultado{filtered.length === 1 ? "" : "s"}</span>
+        </div>
+
+        <div className="mb-5"><ViewSelector view={view} onView={setView} /></div>
 
         {loading ? <div className="space-y-3">{[1, 2, 3].map((item) => <div key={item} className="h-24 animate-pulse rounded-2xl bg-[#eee6d9]" />)}</div> : null}
 
@@ -722,7 +794,7 @@ function PublicAgenda() {
             <h2 className="mt-4 text-xl font-bold">Nenhum evento encontrado</h2>
             <p className="mt-2 text-stone-600">{events.length ? "Não há eventos publicados neste período ou com estes filtros." : "Ainda não há eventos disponíveis na agenda."}</p>
             {events.length > 0 && !includePast && !appliedFrom && !appliedTo ? <Button onClick={() => setPeriod("all")} variant="outline" className="mt-4">Ver também eventos anteriores</Button> : null}
-            {hasFilters ? <Button onClick={clearFilters} className="mt-6 bg-[#a43a28] text-white hover:bg-[#843020]">Limpar filtros</Button> : null}
+            {hasFilters ? <Button onClick={clearFilters} className="mt-6 bg-[#ad231b] text-white hover:bg-[#861811]">Limpar filtros</Button> : null}
           </div>
         ) : null}
 
@@ -773,8 +845,6 @@ function PublicAgenda() {
         ) : null}
       </section>
 
-      <EventsMap events={filtered} />
-
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-h-[88vh] overflow-y-auto border-[#ddcfbd] bg-[#fffdf8] text-[#292620] sm:max-w-2xl">
           <DialogHeader><DialogTitle className="pr-8 text-3xl leading-tight">{selected?.title}</DialogTitle></DialogHeader>
@@ -795,7 +865,7 @@ function PublicAgenda() {
                   <p className="flex items-center gap-2 font-bold text-[#8f3525]"><Ticket className="h-5 w-5" /> Contato{selected.contact_name ? ` — ${selected.contact_name}` : ""}</p>
                   <div className="flex flex-wrap gap-3">
                     {selected.contact_phone ? <a href={`tel:${selected.contact_phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 rounded-full border border-[#d8cbb8] px-4 py-2 text-sm hover:border-amber-500"><Phone className="h-4 w-4" /> {selected.contact_phone}</a> : null}
-                    {selected.contact_instagram ? <a href={instagramUrl(selected.contact_instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full border border-[#d8cbb8] px-4 py-2 text-sm hover:border-[#a43a28]"><AtSign className="h-4 w-4" />@{instagramHandle(selected.contact_instagram)}</a> : null}
+                    {selected.contact_instagram ? <a href={instagramUrl(selected.contact_instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full border border-[#d8cbb8] px-4 py-2 text-sm hover:border-[#ad231b]"><AtSign className="h-4 w-4" />@{instagramHandle(selected.contact_instagram)}</a> : null}
                   </div>
                 </div>
               ) : null}
