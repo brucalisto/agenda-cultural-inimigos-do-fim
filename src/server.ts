@@ -87,6 +87,14 @@ export default {
       if (read && url.pathname === "/") {
         return Response.redirect(new URL("/agenda", url), 302);
       }
+      // Old community links lead back to the announcement, not to an unfinished public area.
+      const firstSegment = url.pathname.split("/")[1];
+      if (read && agendaReadOnly && /^(community|community-moderation|chats|people|marketplace|marketplace-new|marketplace-edit|tools|join|my-area|my-profile|my-events|my-listings|following|groups|notifications|notification-preferences|search|submit-event|event-edit)$/.test(firstSegment)) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: "/agenda#comunidade-em-breve", "Cache-Control": "no-store" },
+        });
+      }
       const pages = agendaReadOnly ? new Set(["/agenda", "/quem-somos"]) : new Set([
         "/agenda",
         "/quem-somos",

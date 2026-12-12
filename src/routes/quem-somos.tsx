@@ -1,3 +1,4 @@
+import { AgendaLaunchHeader, CommunityLaunchButton } from "@/components/community/AgendaLaunchHeader";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { EcosystemFooter, EcosystemHeader } from "@/components/community/EcosystemHeader";
 
@@ -22,9 +23,10 @@ const pilares = [
 ];
 
 function AboutTrama() {
+  const agendaOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
   return (
     <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
-      <EcosystemHeader />
+      {agendaOnly ? <AgendaLaunchHeader /> : <EcosystemHeader />}
       <main>
         <section className="bg-[#a52f2c] text-[#fff7e8]">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
@@ -83,12 +85,18 @@ function AboutTrama() {
               linguagens artísticas. Defendemos a democracia e a diversidade. Discordâncias são
               bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
             </p>
+            {agendaOnly ? (
+              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[#a52f2c] px-5 py-3 font-bold text-white hover:bg-[#922824]">
+                Conhecer a comunidade
+              </CommunityLaunchButton>
+            ) : (
             <Link
               to="/community"
               className="mt-6 inline-flex rounded-xl bg-[#a52f2c] px-5 py-3 font-bold text-white hover:bg-[#922824]"
             >
               Conhecer a comunidade
             </Link>
+            )}
           </div>
         </section>
       </main>
