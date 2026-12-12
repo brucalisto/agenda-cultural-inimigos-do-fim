@@ -122,7 +122,10 @@ async function form(request: Request) {
 const notices: Record<string, string> = {
   sessao: "Entre novamente para acessar a área administrativa.",
   negado: "Não foi possível acessar. Confira seus dados ou use um convite válido.",
-  completo: "A senha foi salva. Continue no painel.",
+  completo: "A senha foi salva. Entre com a nova senha.",
+  senha_atual: "A senha atual não confere. Nenhuma alteração foi feita.",
+  senha_nova: "A nova senha precisa ter pelo menos 12 caracteres, ser diferente da atual e coincidir com a confirmação.",
+  senha_alterada: "Senha alterada com segurança. Entre com sua nova senha.",
   salvo: "Alterações salvas.",
   conflito: "O evento mudou desde que a página foi aberta. Confira a versão atual antes de salvar.",
   invalido: "Confira os campos obrigatórios e tente novamente.",
@@ -171,6 +174,41 @@ function showPassword(status: string | null) {
   return page("Definir senha", `<p>Escolha uma senha exclusiva para entrar no painel depois que este convite expirar.</p>${info(status)}<form method="post" action="/admin/definir-senha"><label>Nova senha<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirme a senha<input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button>Salvar senha</button></form><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form>`);
 }
 
+function changePasswordPage(status: string | null) {
+  return page("Alterar senha", `<p><a href="/admin">Voltar ao painel</a></p>
+<p>Para confirmar que é você, digite a senha atual. Use pelo menos 12 caracteres na nova senha.</p>
+${info(status)}
+<form method="post" action="/admin/alterar-senha">
+<label>Senha atual<input name="current" type="password" required maxlength="128" autocomplete="current-password"></label>
+<label>Nova senha<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+<label>Confirme a nova senha<input name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+<button>Alterar senha</button></form>`);
+}
+
+async function changePassword(c: Config, a: Session, data: URLSearchParams) {
+  const path = "/admin/alterar-senha";
+  const current = data.get("current") || "";
+  const password = data.get("password") || "";
+  if (!current || current.length > 128) return redirect(path + "?status=senha_atual");
+  if (password.length < 12 || password.length > 128 || password === current || password !== data.get("confirm")) {
+    return redirect(path + "?status=senha_nova");
+  }
+  const reauth = await upstream(c, "/auth/v1/token?grant_type=password", json("POST", { email: c.owner, password: current }));
+  if (reauth.status === 400 || reauth.status === 401) return redirect(path + "?status=senha_atual");
+  if (!reauth.ok) throw new Error("Reauthentication unavailable");
+  const verified = await reauth.json() as { access_token?: string };
+  if (!verified.access_token || await checkAdmin(c, verified.access_token) !== a.id) {
+    return redirect(path + "?status=senha_atual");
+  }
+  // Update from the freshly reauthenticated session rather than an old browser cookie.
+  const updated = await upstream(c, "/auth/v1/user", json("PUT", { password }), verified.access_token);
+  if (!updated.ok) throw new Error("Password update unavailable");
+  // End both sessions involved in this operation; do not affect other sessions.
+  const revoke = (token: string) => upstream(c, "/auth/v1/logout?scope=local", { method: "POST" }, token).catch(() => null);
+  await Promise.all([...new Set([a.token, verified.access_token])].map(revoke));
+  return redirect("/admin/entrar?status=senha_alterada", cookie());
+}
+
 function date(value: string | null) {
   const d = value ? new Date(value) : null;
   return d && Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(d) : "Sem data";
@@ -191,7 +229,7 @@ function rowTitle(row: EventRow) {
 }
 
 function dashboard(rows: EventRow[], status: string | null) {
-  return page("Painel do Trama", `<div class="bar"><p>Edite a programação e controle quais eventos aparecem na agenda pública.</p><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form></div>${info(status)}
+  return page("Painel do Trama", `<div class="bar"><p>Edite a programação e controle quais eventos aparecem na agenda pública.</p><div><a href="/admin/alterar-senha">Alterar senha</a><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form></div></div>${info(status)}
 <section aria-label="Eventos da agenda">${rows.length ? rows.filter((row) => ID.test(row.id)).map(rowTitle).join("") : "<p>Nenhum evento encontrado.</p>"}</section>`);
 }
 
@@ -281,7 +319,7 @@ export async function handleTramaAdmin(request: Request): Promise<Response | nul
   if (isGet && path === "/admin/convite.js") return new Response(inviteScript, { headers: { ...headers, "Content-Type": "application/javascript; charset=utf-8" } });
   if (isGet && path === "/admin/entrar") return login(url);
   const eventId = path.startsWith("/admin/evento/") ? path.slice("/admin/evento/".length) : "";
-  if (!["/admin", "/admin/sessao", "/admin/definir-senha", "/admin/sair"].includes(path) && !ID.test(eventId)) return page("Página não encontrada", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
+  if (!["/admin", "/admin/sessao", "/admin/definir-senha", "/admin/alterar-senha", "/admin/sair"].includes(path) && !ID.test(eventId)) return page("Página não encontrada", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
   if (!isGet && request.method !== "POST") return new Response(null, { status: 405, headers });
   try {
     const data = isGet ? null : await form(request);
@@ -304,6 +342,9 @@ export async function handleTramaAdmin(request: Request): Promise<Response | nul
       return redirect("/admin/entrar?status=completo", cookie());
     }
     if (a.invitation) return isGet ? redirect("/admin/definir-senha") : new Response("Conclua o convite.", { status: 403, headers });
+    if (path === "/admin/alterar-senha") {
+      return isGet ? changePasswordPage(url.searchParams.get("status")) : await changePassword(c, a, data!);
+    }
     if (path === "/admin" && isGet) return dashboard(await fetchEvents(c, a), url.searchParams.get("status"));
     if (eventId && isGet) {
       const [row] = await fetchEvents(c, a, eventId);

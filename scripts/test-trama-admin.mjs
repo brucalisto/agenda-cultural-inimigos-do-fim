@@ -32,7 +32,10 @@ globalThis.fetch = async (url, init = {}) => {
  if(u.pathname==="/auth/v1/token"){
    authCalls++;
    if (u.searchParams.get("grant_type")==="refresh_token") assert.match(body.refresh_token,/^synthetic/);
-   else assert.equal(body.email, owner);
+   else {
+     assert.equal(body.email, owner);
+     if(body.password==="wrong-current") return Response.json({}, {status:400});
+   }
    return Response.json({access_token:token,expires_in:3333});
  }
  if(credential!==`Bearer ${token}`) return new Response(null,{status:401});
@@ -119,6 +122,24 @@ response=await handleTramaAdmin(req("/admin/definir-senha",{cookie:inviteCookie,
 assert.equal(passwordAssignment,"new-long-test-only");
 assert.equal(response.headers.get("Location"),"/admin/entrar?status=completo");
 response=await handleTramaAdmin(req("/admin/sair",{cookie:authCookie,form:{}}));
+assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
+
+assert.equal((await handleTramaAdmin(req("/admin/alterar-senha"))).status,303);
+assert.equal((await handleTramaAdmin(req("/admin/alterar-senha",{form:{current:"never-used"}}))).status,401);
+assert.equal((await handleTramaAdmin(req("/admin/alterar-senha",{cookie:inviteCookie}))).headers.get("Location"),"/admin/definir-senha");
+assert.match(await (await handleTramaAdmin(req("/admin/alterar-senha",{cookie:authCookie}))).text(),/Senha atual/);
+let calls=authCalls;
+passwordAssignment=undefined;
+response=await handleTramaAdmin(req("/admin/alterar-senha",{cookie:authCookie,form:{current:"earlier-test-secret",password:"123",confirm:"123"}}));
+assert.equal(response.headers.get("Location"),"/admin/alterar-senha?status=senha_nova");
+assert.equal(authCalls,calls);
+assert.equal(passwordAssignment,undefined);
+response=await handleTramaAdmin(req("/admin/alterar-senha",{cookie:authCookie,form:{current:"wrong-current",password:"good-test-secret",confirm:"good-test-secret"}}));
+assert.equal(response.headers.get("Location"),"/admin/alterar-senha?status=senha_atual");
+assert.equal(passwordAssignment,undefined);
+response=await handleTramaAdmin(req("/admin/alterar-senha",{cookie:authCookie,form:{current:"earlier-test-secret",password:"good-test-secret",confirm:"good-test-secret"}}));
+assert.equal(passwordAssignment,"good-test-secret");
+assert.equal(response.headers.get("Location"),"/admin/entrar?status=senha_alterada");
 assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
 console.log("PASS: public unchanged, guests denied, no signup, origin denied, wrong account/role denied, no preview, escaped HTML, optimistic event edits, invite and password setup contract, logout.");
 
