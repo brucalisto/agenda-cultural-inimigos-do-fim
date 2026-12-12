@@ -74,7 +74,7 @@ export function AgendaLaunchHeader() {
     <header className="sticky top-0 z-40 border-b border-[#dfd0bb] bg-[#fffcf7]">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2 px-3 py-2 sm:px-6">
         <Link to="/agenda" className="inline-flex items-center gap-1.5 font-serif text-xl font-black text-[#27241f]" aria-label="Trama: agenda cultural">
-          <img src="/trama-logo-ec2300.webp" alt="" width={36} height={36} className="size-9" /> Trama
+          <img src="/trama-logo-web-transparente.webp" alt="" width={36} height={36} className="size-9" /> Trama
         </Link>
         <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-x-0.5 text-sm font-bold sm:gap-x-3">
           <Link to="/agenda" aria-current={isAgenda ? "page" : undefined} className={isAgenda ? activeLink : navLink}>Agenda</Link>
