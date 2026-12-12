@@ -223,7 +223,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
       <div className="p-4">
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="rounded-2xl border border-[#e5d8c4] bg-[#fffaf0] px-3 py-2 text-center">
-            <span className="block text-[10px] font-bold uppercase tracking-widest text-[#ad231b]">
+            <span className="block text-[10px] font-bold uppercase tracking-widest text-[#a71900]">
               {formatEventDate(event.event_date, { month: "short" }).replace(".", "")}
             </span>
             <span className="block text-2xl font-black leading-none">
@@ -247,7 +247,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
             </span>
           </div>
         </div>
-        <h3 className="line-clamp-2 text-base font-extrabold leading-tight text-[#292620] group-hover:text-[#ad231b]">
+        <h3 className="line-clamp-2 text-base font-extrabold leading-tight text-[#292620] group-hover:text-[#a71900]">
           {event.title || "Evento cultural"}
         </h3>
         <div className="mt-4 space-y-2 border-t border-[#eee4d6] pt-4 text-xs text-[#5f574d]">
@@ -260,7 +260,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
             <span className="line-clamp-2">{eventLocationLabel(event)}</span>
           </p>
         </div>
-        <span className="mt-4 flex items-center gap-2 text-xs font-bold text-[#ad231b]">
+        <span className="mt-4 flex items-center gap-2 text-xs font-bold text-[#a71900]">
           Ver detalhes <ArrowRight className="h-4 w-4" />
         </span>
       </div>
@@ -283,7 +283,7 @@ function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: Eve
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate font-extrabold text-[#292620] group-hover:text-[#ad231b]">
+          <h3 className="truncate font-extrabold text-[#292620] group-hover:text-[#a71900]">
             {event.title || "Evento cultural"}
           </h3>
           <span className="rounded-full bg-[#f1eadf] px-2 py-1 text-[10px] text-[#665b4d]">
@@ -309,7 +309,7 @@ function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: Eve
           {priceLabel(event)}
         </span>
       </div>
-      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#ad231b] md:justify-self-end">
+      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#a71900] md:justify-self-end">
         Detalhes <ArrowRight className="h-4 w-4" />
       </span>
     </button>
@@ -346,7 +346,7 @@ function FeaturedEvents({ events, onSelect }: { events: EventItem[]; onSelect: (
   return (
     <section className="bg-[#fffaf0] px-5 py-14">
       <div className="mx-auto max-w-7xl">
-        <p className="text-xs font-black uppercase tracking-[.24em] text-[#ad231b]">Escolhas da curadoria</p>
+        <p className="text-xs font-black uppercase tracking-[.24em] text-[#a71900]">Escolhas da curadoria</p>
         <h2 className="mb-7 mt-2 font-serif text-4xl font-black text-[#2b2823]">Destaques</h2>
         {events.length === 1 ? feature(events[0]) : (
           <Carousel opts={{ loop: true }}>
@@ -383,9 +383,9 @@ function MonthCalendar({
   return (
     <div className="overflow-hidden rounded-[1.75rem] border border-[#dfd3c2] bg-white">
       <div className="flex items-center justify-between border-b border-[#e4d9c9] p-5">
-        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="text-[#ad231b] hover:bg-[#f5e8d2]"><ChevronLeft /></Button>
+        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="text-[#a71900] hover:bg-[#f5e8d2]"><ChevronLeft /></Button>
         <h2 className="text-lg font-extrabold capitalize">{month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</h2>
-        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="text-[#ad231b] hover:bg-[#f5e8d2]"><ChevronRight /></Button>
+        <Button variant="ghost" size="icon" onClick={() => onMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="text-[#a71900] hover:bg-[#f5e8d2]"><ChevronRight /></Button>
       </div>
       <div className="grid grid-cols-7 border-b border-[#e4d9c9] text-center text-[10px] font-bold uppercase tracking-wider text-stone-500">
         {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day) => <div key={day} className="py-3">{day}</div>)}
@@ -592,18 +592,18 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
             <p role="status" className="mt-2 text-sm text-[#55493c]">{mapped.length} de {events.length} eventos com ponto confirmado · {places.length} {places.length === 1 ? "local" : "locais"} no mapa.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {touchDevice && ready ? <Button variant="outline" onClick={toggleTouch} aria-pressed={touchActive} className="rounded-full border-[#ad231b] bg-white text-[#861811] hover:bg-[#fff3df]">{touchActive ? "Voltar a rolar a página" : "Mover o mapa"}</Button> : null}
-            <Button variant="outline" onClick={locate} disabled={failed || !ready} className="rounded-full border-[#ad231b] bg-white text-[#861811] hover:bg-[#fff3df]"><LocateFixed className="h-4 w-4" />Usar minha localização</Button>
+            {touchDevice && ready ? <Button variant="outline" onClick={toggleTouch} aria-pressed={touchActive} className="rounded-full border-[#ec2300] bg-white text-[#a71900] hover:bg-[#fff3df]">{touchActive ? "Voltar a rolar a página" : "Mover o mapa"}</Button> : null}
+            <Button variant="outline" onClick={locate} disabled={failed || !ready} className="rounded-full border-[#ec2300] bg-white text-[#a71900] hover:bg-[#fff3df]"><LocateFixed className="h-4 w-4" />Usar minha localização</Button>
           </div>
         </div>
         {locationNotice ? <p role="status" className="mb-2 text-sm text-[#55493c]">{locationNotice}</p> : null}
         <div className="isolate overflow-hidden rounded-2xl border border-[#d7b891] bg-white shadow-sm">
           <div ref={element} aria-label="Mapa dos eventos com localização confirmada" aria-describedby="mapa-instrucoes" role="region" className="h-[350px] w-full bg-[#eff1ea] sm:h-[480px]" />
           <div className="space-y-1 px-4 py-3 text-xs text-[#55493c]">
-            {failed ? <p role="alert">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#ad231b] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : null}
-            {tilesOffline ? <p role="status" className="font-semibold text-[#861811]">As ruas não carregaram. Os limites dos municípios e os pontos confirmados continuam disponíveis.</p> : null}
+            {failed ? <p role="alert">Não foi possível carregar o mapa. <button type="button" className="ml-2 font-bold text-[#a71900] underline" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button></p> : null}
+            {tilesOffline ? <p role="status" className="font-semibold text-[#a71900]">As ruas não carregaram. Os limites dos municípios e os pontos confirmados continuam disponíveis.</p> : null}
             <p id="mapa-instrucoes">{touchDevice ? "Use dois dedos ou os botões + e − para dar zoom." : "Clique no mapa para usar a roda do mouse, ou use os botões + e − para aproximar."} {mapped.length ? "Toque em um pin para ver os eventos naquele local." : "Nenhum resultado deste filtro tem ponto confirmado; consulte os endereços da programação."}</p>
-            <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" className="inline-block font-semibold text-[#861811] underline underline-offset-2">Sugerir correção no mapa</a>
+            <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" className="inline-block font-semibold text-[#a71900] underline underline-offset-2">Sugerir correção no mapa</a>
           </div>
         </div>
       </div>
@@ -802,20 +802,20 @@ function PublicAgenda() {
         <h1 className="sr-only">Trama: agenda cultural do Litoral Norte</h1>
         <img src="/trama-agenda-banner.webp" width={1774} height={887} alt="" fetchPriority="high" className="mx-auto block h-auto w-full max-w-[1440px]" />
       </section>
-      <nav aria-label="Atalhos da agenda" className="border-b border-[#dfd0bb] bg-[#981f18] px-4 py-3 text-white">
+      <nav aria-label="Atalhos da agenda" className="border-b border-[#dfd0bb] bg-[#ec2300] px-4 py-3 text-black">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
           <a href="#buscar-eventos" className="py-1 underline-offset-4 hover:underline">Buscar eventos</a>
           <a href="#categorias" className="py-1 underline-offset-4 hover:underline">Categorias</a>
           <a href="#programacao" className="py-1 underline-offset-4 hover:underline">Programação</a>
           <a href="#mapa-cultural" className="py-1 underline-offset-4 hover:underline">Mapa cultural</a>
-          <Link to="/quem-somos" className="py-1 text-[#ffe396] underline-offset-4 hover:underline">Conheça a Trama</Link>
+          <Link to="/quem-somos" className="rounded-md bg-[#ffe396] px-2 py-1 text-black underline-offset-4 hover:underline">Conheça a Trama</Link>
         </div>
       </nav>
 
       <section id="buscar-eventos" className="scroll-mt-24 border-b border-[#dfd0bb] bg-white px-4 py-8 sm:px-6 sm:py-10">
         <div className="mx-auto max-w-7xl space-y-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.2em] text-[#ad231b]">Encontre seu próximo rolê</p>
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#a71900]">Encontre seu próximo rolê</p>
             <h2 className="mt-1 font-serif text-3xl font-black sm:text-4xl">Buscar eventos</h2>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_.8fr_.8fr_.8fr]">
@@ -856,8 +856,8 @@ function PublicAgenda() {
             <Input type="date" value={from} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => setFrom(event.target.value)} aria-label="Data inicial" className="h-9 w-auto border-[#d8cbb8] bg-[#fffdf8]" />
             <span className="text-stone-600">até</span>
             <Input type="date" value={to} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => setTo(event.target.value)} aria-label="Data final" className="h-9 w-auto border-[#d8cbb8] bg-[#fffdf8]" />
-            <Button type="button" size="sm" onClick={applyPeriod} className="h-9 bg-[#ad231b] font-bold text-white hover:bg-[#861811]">Filtrar período</Button>
-            {hasFilters ? <button onClick={clearFilters} className="ml-auto flex items-center gap-1 text-[#55493c] hover:text-[#ad231b]"><X className="h-4 w-4" /> Limpar filtros</button> : null}
+            <Button type="button" size="sm" onClick={applyPeriod} className="h-9 bg-[#ec2300] font-bold text-black hover:bg-[#a71900] hover:text-black">Filtrar período</Button>
+            {hasFilters ? <button onClick={clearFilters} className="ml-auto flex items-center gap-1 text-[#55493c] hover:text-[#a71900]"><X className="h-4 w-4" /> Limpar filtros</button> : null}
           </div>
         </div>
       </section>
@@ -868,7 +868,7 @@ function PublicAgenda() {
           <div className="mt-4 flex flex-wrap gap-2">
             {["all", ...categories].map((value) => (
               <button key={value} type="button" onClick={() => setCategory(value)} aria-pressed={category === value}
-                className={`rounded-full border px-4 py-2 text-sm font-bold capitalize transition ${category === value ? "border-[#ad231b] bg-[#ad231b] text-white" : "border-[#d7b891] bg-white text-[#27241f] hover:border-[#ad231b] hover:text-[#ad231b]"}`}>
+                className={`rounded-full border px-4 py-2 text-sm font-bold capitalize transition ${category === value ? "border-[#ec2300] bg-[#ec2300] text-black" : "border-[#d7b891] bg-white text-[#27241f] hover:border-[#ec2300] hover:text-[#a71900]"}`}>
                 {value === "all" ? "Todas" : value}
               </button>
             ))}
@@ -904,7 +904,7 @@ function PublicAgenda() {
             <h2 className="mt-4 text-xl font-bold">Nenhum evento encontrado</h2>
             <p className="mt-2 text-stone-600">{events.length ? "Não há eventos publicados neste período ou com estes filtros." : "Ainda não há eventos disponíveis na agenda."}</p>
             {events.length > 0 && !includePast && !appliedFrom && !appliedTo ? <Button onClick={() => setPeriod("all")} variant="outline" className="mt-4">Ver também eventos anteriores</Button> : null}
-            {hasFilters ? <Button onClick={clearFilters} className="mt-6 bg-[#ad231b] text-white hover:bg-[#861811]">Limpar filtros</Button> : null}
+            {hasFilters ? <Button onClick={clearFilters} className="mt-6 bg-[#ec2300] text-black hover:bg-[#a71900] hover:text-black">Limpar filtros</Button> : null}
           </div>
         ) : null}
 
@@ -922,11 +922,11 @@ function PublicAgenda() {
                       aria-expanded={expanded}
                       aria-controls={`${id}-events`}
                       onClick={() => setListDisclosure({ scope: disclosureScope, openDate: expanded ? null : key })}
-                      className="flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left transition hover:bg-[#fff5e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#ad231b] sm:gap-3 sm:px-4"
+                      className="flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left transition hover:bg-[#fff5e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#ec2300] sm:gap-3 sm:px-4"
                     >
                       <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[#a43a28] sm:size-5" />
                       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm sm:text-base">
-                        {key === today ? <span className="font-black text-[#861811]">Hoje</span> : null}
+                        {key === today ? <span className="font-black text-[#a71900]">Hoje</span> : null}
                         <time dateTime={key} className="font-extrabold first-letter:uppercase">
                           {formatEventDate(key, { weekday: "long", day: "numeric", month: "long" })}
                         </time>
@@ -934,7 +934,7 @@ function PublicAgenda() {
                       <span className="shrink-0 rounded-full bg-[#fff0cf] px-2 py-1 text-xs font-bold text-[#672b1f]">
                         {items.length} {items.length === 1 ? "evento" : "eventos"}
                       </span>
-                      {expanded ? <Minus aria-hidden="true" className="size-4 shrink-0 text-[#ad231b] sm:size-5" /> : <Plus aria-hidden="true" className="size-4 shrink-0 text-[#ad231b] sm:size-5" />}
+                      {expanded ? <Minus aria-hidden="true" className="size-4 shrink-0 text-[#a71900] sm:size-5" /> : <Plus aria-hidden="true" className="size-4 shrink-0 text-[#a71900] sm:size-5" />}
                     </button>
                   </h3>
                   <div id={`${id}-events`} aria-labelledby={`${id}-toggle`} hidden={!expanded}>
@@ -1000,7 +1000,7 @@ function PublicAgenda() {
               </div>
               <p className="whitespace-pre-wrap leading-7 text-[#5f574d]">{selected.full_description || selected.summary}</p>
               {selected.latitude != null && selected.longitude != null && Number.isFinite(selected.latitude) && Number.isFinite(selected.longitude) ? (
-                <a className="inline-flex items-center gap-2 text-sm font-bold text-[#861811] underline underline-offset-4"
+                <a className="inline-flex items-center gap-2 text-sm font-bold text-[#a71900] underline underline-offset-4"
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selected.latitude},${selected.longitude}`)}`}
                   target="_blank" rel="noreferrer"><MapPin className="size-4" /> Abrir local no Google Maps</a>
               ) : null}
@@ -1009,7 +1009,7 @@ function PublicAgenda() {
                   <p className="flex items-center gap-2 font-bold text-[#8f3525]"><Ticket className="h-5 w-5" /> Contato{selected.contact_name ? ` — ${selected.contact_name}` : ""}</p>
                   <div className="flex flex-wrap gap-3">
                     {selected.contact_phone ? <a href={`tel:${selected.contact_phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 rounded-full border border-[#d8cbb8] px-4 py-2 text-sm hover:border-amber-500"><Phone className="h-4 w-4" /> {selected.contact_phone}</a> : null}
-                    {selected.contact_instagram ? <a href={instagramUrl(selected.contact_instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full border border-[#d8cbb8] px-4 py-2 text-sm hover:border-[#ad231b]"><AtSign className="h-4 w-4" />@{instagramHandle(selected.contact_instagram)}</a> : null}
+                    {selected.contact_instagram ? <a href={instagramUrl(selected.contact_instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full border border-[#d8cbb8] px-4 py-2 text-sm hover:border-[#ec2300]"><AtSign className="h-4 w-4" />@{instagramHandle(selected.contact_instagram)}</a> : null}
                   </div>
                 </div>
               ) : null}

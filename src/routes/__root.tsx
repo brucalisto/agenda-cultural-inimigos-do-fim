@@ -36,7 +36,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/trama-marca.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/trama-icon-ec2300.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
@@ -81,7 +81,7 @@ function RootComponent() {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="grid h-[52px] w-[52px] place-items-center rounded-full border border-[#922824]/20 bg-[#fff7e8] text-[#a52f2c] shadow-xl transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a52f2c] focus-visible:ring-offset-2"
+                className="grid h-[52px] w-[52px] place-items-center rounded-full border border-[#ec2300]/20 bg-[#fff7e8] text-[#a71900] shadow-xl transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ec2300] focus-visible:ring-offset-2"
                 aria-label="Conhecer a Comunidade Trama"
               >
                 <Sparkles className="h-6 w-6" />
@@ -95,10 +95,10 @@ function RootComponent() {
             >
               <Link
                 to="/community"
-                className="flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-2xl border border-[#922824]/20 bg-[#fff7e8] px-4 py-3 text-[#5b291d] shadow-2xl transition hover:-translate-y-0.5"
+                className="flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-2xl border border-[#ec2300]/20 bg-[#fff7e8] px-4 py-3 text-[#5b291d] shadow-2xl transition hover:-translate-y-0.5"
                 aria-label="Conhecer a Comunidade Trama"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f1e4d1] text-[#a52f2c]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f1e4d1] text-[#a71900]">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <span>

@@ -28,10 +28,10 @@ function AboutTrama() {
     <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
       {agendaOnly ? <AgendaLaunchHeader /> : <EcosystemHeader />}
       <main>
-        <section className="bg-[#a52f2c] text-[#fff7e8]">
+        <section className="bg-[#ec2300] text-black">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[.22em] text-[#f2c24f]">
+              <p className="text-xs font-bold uppercase tracking-[.22em] text-black">
                 Quem somos
               </p>
               <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-6xl">
@@ -53,7 +53,7 @@ function AboutTrama() {
         </section>
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
           <div className="mb-11 max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[.2em] text-[#a52f2c]">De onde a gente veio</p>
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#a71900]">De onde a gente veio</p>
             <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
             <p className="mt-4 leading-relaxed">
               O Trama começou como <strong>Inimigos do Fim</strong>. A ideia era simples: reunir em
@@ -72,7 +72,7 @@ function AboutTrama() {
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {pilares.map(({ title, text }, index) => (
               <article key={title} className="rounded-2xl border border-[#e0d3bf] bg-white p-6">
-                <p className="text-sm font-bold text-[#a52f2c]">0{index + 1}</p>
+                <p className="text-sm font-bold text-[#a71900]">0{index + 1}</p>
                 <h3 className="mt-2 font-serif text-2xl font-bold">{title}</h3>
                 <p className="mt-3 leading-relaxed">{text}</p>
               </article>
@@ -86,13 +86,13 @@ function AboutTrama() {
               bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
             </p>
             {agendaOnly ? (
-              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[#a52f2c] px-5 py-3 font-bold text-white hover:bg-[#922824]">
+              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[#ec2300] px-5 py-3 font-bold text-black hover:bg-[#a71900] hover:text-white">
                 Conhecer a comunidade
               </CommunityLaunchButton>
             ) : (
             <Link
               to="/community"
-              className="mt-6 inline-flex rounded-xl bg-[#a52f2c] px-5 py-3 font-bold text-white hover:bg-[#922824]"
+              className="mt-6 inline-flex rounded-xl bg-[#ec2300] px-5 py-3 font-bold text-black hover:bg-[#a71900] hover:text-white"
             >
               Conhecer a comunidade
             </Link>
