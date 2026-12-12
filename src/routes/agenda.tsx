@@ -471,6 +471,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
     let closeWheel: (() => void) | undefined;
     let openWheel: (() => void) | undefined;
     let cycleLoaded = false;
+    let streetTimeout: number | undefined;
     setTilesOffline(false);
     loadMap().then((leaflet) => {
       if (!active) return;
@@ -492,9 +493,17 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
         keepBuffer: 1,
         referrerPolicy: "strict-origin-when-cross-origin",
       });
-      tiles.on("loading", () => { cycleLoaded = false; })
-        .on("tileload", () => { cycleLoaded = true; if (active) setTilesOffline(false); })
-        .on("load", () => { if (active && !cycleLoaded) setTilesOffline(true); });
+      tiles.on("loading", () => {
+        cycleLoaded = false;
+        window.clearTimeout(streetTimeout);
+        streetTimeout = window.setTimeout(() => { if (active && !cycleLoaded) setTilesOffline(true); }, 5500);
+      }).on("tileload", () => {
+        cycleLoaded = true;
+        window.clearTimeout(streetTimeout);
+        if (active) setTilesOffline(false);
+      }).on("tileerror", () => {
+        if (active && !cycleLoaded) setTilesOffline(true);
+      });
       tiles.addTo(map);
       map.setView([-23.62, -45.41], 9);
       const markers = leaflet.layerGroup();
@@ -516,6 +525,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
     }).catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;
+      window.clearTimeout(streetTimeout);
       observer?.disconnect();
       if (openWheel) { node.removeEventListener("click", openWheel); node.removeEventListener("focus", openWheel); }
       if (closeWheel) { node.removeEventListener("blur", closeWheel); node.removeEventListener("pointerleave", closeWheel); }
