@@ -61,7 +61,10 @@ function safe(value: unknown): string {
 }
 
 function page(title: string, body: string, status = 200) {
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safe(title)} | Trama</title><link rel="stylesheet" href="/admin/painel.css"><link rel="icon" href="/trama-marca.svg"></head><body><header><a href="/agenda">Trama</a><span>Administração</span></header><main><h1>${safe(title)}</h1>${body}</main></body></html>`, { status, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
+  // A no-referrer document gives a native form POST an opaque Origin in browsers.
+  // Keep the exact-origin check on POSTs, and send no referrer outside Trama.
+  const documentHeaders = { ...headers, "Referrer-Policy": "same-origin" };
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safe(title)} | Trama</title><link rel="stylesheet" href="/admin/painel.css"><link rel="icon" href="/trama-marca.svg"></head><body><header><a href="/agenda">Trama</a><span>Administração</span></header><main><h1>${safe(title)}</h1>${body}</main></body></html>`, { status, headers: { ...documentHeaders, "Content-Type": "text/html; charset=utf-8" } });
 }
 
 function redirect(path: string, cookie?: string) {
