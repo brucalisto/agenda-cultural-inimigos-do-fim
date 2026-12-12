@@ -1,5 +1,6 @@
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { handleTramaAdmin } from "../src/lib/trama-admin.server.ts";
 const origin = "https://trama-cultural.vercel.app";
 const owner = "owner@example.test";
@@ -18,6 +19,10 @@ let patch;
 let authCalls = 0;
 let passwordAssignment;
 let confirmed = true;
+let recoveryAttempts = 0;
+let exchangeCount = 0;
+let recoveryHash;
+let exchangeAllowed = true;
 let event = {
  id, title: "Evento <em>rascunho</em>", category: "show", city:"Caraguatatuba", location:"Local oficial", summary:"Resumo", price:"Gratuito",
  full_description:"Descrição", event_date:"2026-12-13T18:00:00-03:00", latitude:-23.6, longitude:-45.3,
@@ -29,9 +34,23 @@ globalThis.fetch = async (url, init = {}) => {
  assert.equal(init.headers.get("apikey"),process.env.TRAMA_RADAR_SUPABASE_PUBLISHABLE_KEY);
  const credential=init.headers.get("authorization");
  const body=init.body ? JSON.parse(init.body) : null;
+ if(u.pathname==="/auth/v1/recover") {
+   recoveryAttempts++;
+   assert.equal(u.searchParams.get("redirect_to"),origin + "/admin/entrar");
+   assert.equal(body.email,owner);
+   assert.equal(body.code_challenge_method,"s256");
+   recoveryHash=body.code_challenge;
+   return Response.json({});
+ }
  if(u.pathname==="/auth/v1/token"){
    authCalls++;
-   if (u.searchParams.get("grant_type")==="refresh_token") assert.match(body.refresh_token,/^synthetic/);
+   if(u.searchParams.get("grant_type")==="pkce"){
+     exchangeCount++;
+     if(!exchangeAllowed) return Response.json({}, {status:400});
+     assert.equal(body.auth_code,"unit-test-pkce-code-credential");
+     assert.equal(createHash("sha256").update(body.code_verifier).digest("base64url"),recoveryHash);
+   }
+   else if (u.searchParams.get("grant_type")==="refresh_token") assert.match(body.refresh_token,/^synthetic/);
    else {
      assert.equal(body.email, owner);
      if(body.password==="wrong-current") return Response.json({}, {status:400});
@@ -141,5 +160,53 @@ response=await handleTramaAdmin(req("/admin/alterar-senha",{cookie:authCookie,fo
 assert.equal(passwordAssignment,"good-test-secret");
 assert.equal(response.headers.get("Location"),"/admin/entrar?status=senha_alterada");
 assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
+
+delete process.env.TRAMA_ADMIN_RECOVERY_READY;
+response=await handleTramaAdmin(req("/admin/entrar"));
+assert.match(await response.text(),/href="\/admin\/recuperar-senha">Esqueci minha senha/);
+response=await handleTramaAdmin(req("/admin/recuperar-senha"));
+assert.match(await response.text(),/Nenhuma solicitação foi enviada/);
+response=await handleTramaAdmin(req("/admin/recuperar-senha",{form:{email:owner}}));
+assert.equal(response.headers.get("Location"),"/admin/recuperar-senha");
+assert.equal(recoveryAttempts,0);
+process.env.TRAMA_ADMIN_RECOVERY_READY="1";
+response=await handleTramaAdmin(req("/admin/recuperar-senha",{origin:"https://external.example.test",form:{email:owner}}));
+assert.equal(response.status,403);
+assert.equal(recoveryAttempts,0);
+const generic="/admin/recuperar-senha?status=recuperacao_solicitada";
+const wrongAddress=await handleTramaAdmin(req("/admin/recuperar-senha",{form:{email:"elsewhere@example.test"}}));
+assert.equal(wrongAddress.headers.get("Location"),generic);
+assert.equal(recoveryAttempts,0);
+assert.match(wrongAddress.headers.get("Set-Cookie"),/Path=\/; Max-Age=900; Secure; HttpOnly; SameSite=Lax/);
+const syntheticCookie=wrongAddress.headers.get("Set-Cookie").split(";")[0];
+const rightAddress=await handleTramaAdmin(req("/admin/recuperar-senha",{cookie:syntheticCookie,form:{email:owner,redirect_to:"https://external.example.test/"}}));
+assert.equal(rightAddress.headers.get("Location"),generic);
+assert.equal(rightAddress.headers.get("Set-Cookie"),wrongAddress.headers.get("Set-Cookie"));
+assert.equal(recoveryAttempts,1);
+const callback="/admin/entrar?code=unit-test-pkce-code-credential";
+response=await handleTramaAdmin(req(callback));
+assert.match(response.headers.get("Location"),/recuperacao_invalida$/);
+assert.equal(exchangeCount,0);
+response=await handleTramaAdmin(req(callback+"&code=another",{cookie:syntheticCookie}));
+assert.match(response.headers.get("Location"),/recuperacao_invalida$/);
+assert.equal(exchangeCount,0);
+exchangeAllowed=false;
+response=await handleTramaAdmin(req(callback,{cookie:syntheticCookie}));
+assert.match(response.headers.get("Location"),/recuperacao_invalida$/);
+assert.equal(exchangeCount,1);
+exchangeAllowed=true;
+role="revisor";
+response=await handleTramaAdmin(req(callback,{cookie:syntheticCookie}));
+assert.match(response.headers.get("Location"),/recuperacao_invalida$/);
+assert.doesNotMatch(response.headers.get("Set-Cookie"),/__Host-trama-owner/);
+role="admin";
+response=await handleTramaAdmin(req(callback,{cookie:syntheticCookie}));
+assert.equal(response.headers.get("Location"),"/admin/definir-senha");
+assert.equal(response.headers.getSetCookie().length,2);
+assert.match(response.headers.getSetCookie()[0],/__Host-trama-owner=i~/);
+assert.match(response.headers.getSetCookie()[1],/__Host-trama-recovery=;.*Max-Age=0/);
+assert.equal((await handleTramaAdmin(req("/admin",{cookie:inviteCookie}))).headers.get("Location"),"/admin/definir-senha");
+assert.equal((await handleTramaAdmin(req("/admin/evento/"+id,{cookie:inviteCookie,form:{title:"not reset scope"}}))).status,403);
+console.log("PASS: recovery entry, no production-gated sends, cross-origin rejection, generic responses, pinned redirects, mock PKCE proof, and owner-only reset scope.");
 console.log("PASS: public unchanged, guests denied, no signup, origin denied, wrong account/role denied, no preview, escaped HTML, optimistic event edits, invite and password setup contract, logout.");
 

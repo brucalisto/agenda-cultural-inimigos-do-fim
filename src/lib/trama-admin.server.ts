@@ -1,7 +1,13 @@
+import { createHash, randomBytes } from "node:crypto";
+
 
 const ORIGIN = "https://trama-cultural.vercel.app";
 const HOST = "https://nizllpdlkwiayzzcyssi.supabase.co";
 const COOKIE = "__Host-trama-owner";
+const RECOVERY_COOKIE = "__Host-trama-recovery";
+const RECOVERY_VERIFIER = /^[A-Za-z0-9_-]{64}$/;
+const RECOVERY_CODE = /^[A-Za-z0-9_-]{20,256}$/;
+const RECOVERY_REDIRECT = ORIGIN + "/admin/entrar";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const EDIT_FIELDS = "id,title,category,city,location,price,summary,full_description,event_date,latitude,longitude,review_status,updated_at";
@@ -39,13 +45,13 @@ function config(): Config | null {
   return { key, owner };
 }
 
-async function upstream(c: Config, path: string, init: RequestInit = {}, token?: string) {
+async function upstream(c: Config, path: string, init: RequestInit = {}, token?: string, timeoutMs = 6500) {
   const h = new Headers(init.headers);
   h.set("apikey", c.key);
   h.set("accept", "application/json");
   if (token) h.set("authorization", `Bearer ${token}`);
   return fetch(HOST + path, {
-    ...init, headers: h, redirect: "error", signal: AbortSignal.timeout(6500), cache: "no-store",
+    ...init, headers: h, redirect: "error", signal: AbortSignal.timeout(timeoutMs), cache: "no-store",
   });
 }
 
@@ -126,6 +132,8 @@ const notices: Record<string, string> = {
   senha_atual: "A senha atual não confere. Nenhuma alteração foi feita.",
   senha_nova: "A nova senha precisa ter pelo menos 12 caracteres, ser diferente da atual e coincidir com a confirmação.",
   senha_alterada: "Senha alterada com segurança. Entre com sua nova senha.",
+  recuperacao_solicitada: "Se esse e-mail estiver habilitado, você receberá instruções para trocar a senha. Abra o link no mesmo navegador.",
+  recuperacao_invalida: "O link não pôde ser validado. Solicite outro e abra-o no mesmo navegador em que fez o pedido.",
   salvo: "Alterações salvas.",
   conflito: "O evento mudou desde que a página foi aberta. Confira a versão atual antes de salvar.",
   invalido: "Confira os campos obrigatórios e tente novamente.",
@@ -140,8 +148,80 @@ function login(url: URL, error = false) {
 <div id="invite-status" class="notice" role="status" hidden></div>
 ${info(error ? "negado" : url.searchParams.get("status"))}
 <form id="login" method="post" action="/admin/sessao"><label>E-mail<input name="email" type="email" required autocomplete="username" maxlength="254"></label><label>Senha<input name="password" type="password" required autocomplete="current-password" maxlength="128"></label><button>Entrar</button></form>
+<p><a href="/admin/recuperar-senha">Esqueci minha senha</a></p>
 <p>Se recebeu um convite, abra o link enviado ao seu e-mail para iniciar o acesso.</p>
 <script src="/admin/convite.js" defer></script>`, error ? 401 : 200);
+}
+
+function recoveryEnabled() {
+  // Enable only after the owner account, approved mail sender and exact redirect are confirmed.
+  return process.env.TRAMA_ADMIN_RECOVERY_READY === "1";
+}
+
+function recoveryPage(status: string | null) {
+  return page("Recuperar senha", `<p><a href="/admin/entrar">Voltar para o login</a></p>
+${recoveryEnabled() ? `${info(status)}<p>Informe o e-mail da sua conta administrativa. Se receber o link, abra-o no mesmo navegador que usou para fazer o pedido.</p>
+<form method="post" action="/admin/recuperar-senha">
+<label>E-mail<input name="email" type="email" required autocomplete="email" maxlength="254"></label>
+<button>Solicitar link de recuperação</button></form>` : '<p class="notice" role="status">O envio de e-mails de recuperação ainda não está disponível. Nenhuma solicitação foi enviada.</p>'}`);
+}
+
+function recoveryCookie(verifier = "", seconds = 0) {
+  // Lax is required for a top-level return from the emailed link; the verifier
+  // is host-only, HttpOnly and never included in the URL or returned in HTML.
+  return `${RECOVERY_COOKIE}=${verifier}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`;
+}
+
+function getRecoveryVerifier(request: Request) {
+  const entries = (request.headers.get("cookie") || "").split(";").map((item) => item.trim())
+    .filter((item) => item.startsWith(RECOVERY_COOKIE + "="));
+  const value = entries.length === 1 ? entries[0].slice(RECOVERY_COOKIE.length + 1) : "";
+  return RECOVERY_VERIFIER.test(value) ? value : null;
+}
+
+async function requestRecovery(c: Config, request: Request, data: URLSearchParams) {
+  if (!recoveryEnabled()) return redirect("/admin/recuperar-senha");
+  const start = performance.now();
+  const email = data.get("email")?.trim().toLowerCase();
+  const previous = getRecoveryVerifier(request);
+  const verifier = previous || randomBytes(48).toString("base64url");
+  if (email === c.owner) {
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const url = "/auth/v1/recover?" + new URLSearchParams({ redirect_to: RECOVERY_REDIRECT });
+    // Do not surface whether Auth knows the account, rejected delivery, or rate limited it.
+    // Bound the upstream timeout below the uniform response delay.
+    await upstream(c, url, json("POST", { email: c.owner, code_challenge: challenge, code_challenge_method: "s256" }), undefined, 2200)
+      .then((result) => result.body?.cancel())
+      .catch(() => null);
+  }
+  const delay = Math.max(0, 2500 - (performance.now() - start));
+  if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+  // Reuse the verifier on retries; Supabase's per-account send limits apply.
+  // Identical responses do not disclose whether the email matched.
+  return redirect("/admin/recuperar-senha?status=recuperacao_solicitada", recoveryCookie(verifier, 900));
+}
+
+async function finishRecovery(c: Config, request: Request, url: URL) {
+  const failure = "/admin/recuperar-senha?status=recuperacao_invalida";
+  if (!recoveryEnabled()) return redirect(failure);
+  const code = url.searchParams.get("code") || "";
+  const verifier = getRecoveryVerifier(request);
+  if (!verifier || url.searchParams.getAll("code").length !== 1 || !RECOVERY_CODE.test(code)) return redirect(failure);
+  try {
+    // The short-lived proof-bound code is exchanged server-side (PKCE).
+    // It does not appear in redirects, cookies, or application logs.
+    const response = await upstream(c, "/auth/v1/token?grant_type=pkce", json("POST", { auth_code: code, code_verifier: verifier }));
+    if (!response.ok) return redirect(failure);
+    const result = await response.json() as { access_token?: string; expires_in?: number };
+    if (!result.access_token || !Number.isFinite(result.expires_in) || result.expires_in! < 30 || !await checkAdmin(c, result.access_token)) {
+      return redirect(failure, recoveryCookie());
+    }
+    const r = redirect("/admin/definir-senha", cookie(`i~${result.access_token}`, Math.min(600, Math.floor(result.expires_in!))));
+    r.headers.append("Set-Cookie", recoveryCookie());
+    return r;
+  } catch {
+    return redirect(failure);
+  }
 }
 
 async function establish(c: Config, data: URLSearchParams, url: URL) {
@@ -171,7 +251,7 @@ async function establish(c: Config, data: URLSearchParams, url: URL) {
 }
 
 function showPassword(status: string | null) {
-  return page("Definir senha", `<p>Escolha uma senha exclusiva para entrar no painel depois que este convite expirar.</p>${info(status)}<form method="post" action="/admin/definir-senha"><label>Nova senha<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirme a senha<input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button>Salvar senha</button></form><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form>`);
+  return page("Definir senha", `<p>Escolha uma senha exclusiva para entrar no painel. Este acesso de segurança é temporário.</p>${info(status)}<form method="post" action="/admin/definir-senha"><label>Nova senha<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirme a senha<input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button>Salvar senha</button></form><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form>`);
 }
 
 function changePasswordPage(status: string | null) {
@@ -284,7 +364,7 @@ const inviteScript = `(async () => {
   history.replaceState(null, "", location.pathname + location.search);
   if(!status) return;
   status.hidden = false;
-  if(!refresh || !access || !["invite","magiclink","recovery"].includes(type)) {
+  if(!refresh || !access || !["invite","magiclink"].includes(type)) {
     status.textContent = "O convite não está disponível ou expirou.";
     return;
   }
@@ -317,14 +397,19 @@ export async function handleTramaAdmin(request: Request): Promise<Response | nul
   const isGet = request.method === "GET";
   if (isGet && path === "/admin/painel.css") return new Response(style, { headers: { ...headers, "Content-Type": "text/css; charset=utf-8" } });
   if (isGet && path === "/admin/convite.js") return new Response(inviteScript, { headers: { ...headers, "Content-Type": "application/javascript; charset=utf-8" } });
-  if (isGet && path === "/admin/entrar") return login(url);
+  if (isGet && path === "/admin/entrar") {
+    if (url.searchParams.has("code")) return await finishRecovery(c, request, url);
+    return login(url);
+  }
+  if (isGet && path === "/admin/recuperar-senha") return recoveryPage(url.searchParams.get("status"));
   const eventId = path.startsWith("/admin/evento/") ? path.slice("/admin/evento/".length) : "";
-  if (!["/admin", "/admin/sessao", "/admin/definir-senha", "/admin/alterar-senha", "/admin/sair"].includes(path) && !ID.test(eventId)) return page("Página não encontrada", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
+  if (!["/admin", "/admin/sessao", "/admin/definir-senha", "/admin/alterar-senha", "/admin/recuperar-senha", "/admin/sair"].includes(path) && !ID.test(eventId)) return page("Página não encontrada", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
   if (!isGet && request.method !== "POST") return new Response(null, { status: 405, headers });
   try {
     const data = isGet ? null : await form(request);
     if (!isGet && !data) return new Response("Solicitação recusada.", { status: 403, headers });
     if (!isGet && path === "/admin/sessao") return await establish(c, data!, url);
+    if (!isGet && path === "/admin/recuperar-senha") return await requestRecovery(c, request, data!);
     if (!isGet && path === "/admin/sair") {
       const previous = currentAccess(request);
       if (previous) await upstream(c, "/auth/v1/logout?scope=local", { method: "POST" }, previous.token).catch(() => null);
