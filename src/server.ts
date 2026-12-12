@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { buildPublicAgendaEvents } from "./lib/public-events";
+import { handleTramaAdmin } from "./lib/trama-admin.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -75,6 +76,10 @@ export default {
       const url = new URL(request.url);
       const read = request.method === "GET" || request.method === "HEAD";
       const agendaReadOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
+      if (agendaReadOnly) {
+        const admin = await handleTramaAdmin(request);
+        if (admin) return admin;
+      }
       // Use an empty calendar during design review; never query the live data plane.
       if (read && url.pathname === "/api/public/events") {
         return agendaReadOnly ? readPublicAgenda(request) : Response.json({ events: [] }, { headers: { "cache-control": "no-store" } });

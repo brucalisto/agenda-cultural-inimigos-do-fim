@@ -1,0 +1,124 @@
+
+import assert from "node:assert/strict";
+import { handleTramaAdmin } from "../src/lib/trama-admin.server.ts";
+const origin = "https://trama-cultural.vercel.app";
+const owner = "owner@example.test";
+const id = "94c84801-a8ff-49cc-9d90-cbde7f9e70aa";
+const uid = "e4f3264e-a416-4903-9527-0000ec2aad91";
+const timestamp = "2026-12-11T23:28:20.432+00:00";
+const token = "mock.access.value";
+const authCookie = "__Host-trama-owner=a~" + token;
+const inviteCookie = "__Host-trama-owner=i~" + token;
+process.env.TRAMA_RADAR_SUPABASE_URL = "https://nizllpdlkwiayzzcyssi.supabase.co";
+process.env.TRAMA_RADAR_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mock_for_unit_tests";
+process.env.TRAMA_ADMIN_OWNER_EMAIL = owner;
+let role = "admin";
+let email = owner;
+let patch;
+let authCalls = 0;
+let passwordAssignment;
+let confirmed = true;
+let event = {
+ id, title: "Evento <em>rascunho</em>", category: "show", city:"Caraguatatuba", location:"Local oficial", summary:"Resumo", price:"Gratuito",
+ full_description:"Descrição", event_date:"2026-12-13T18:00:00-03:00", latitude:-23.6, longitude:-45.3,
+ updated_at:timestamp, review_status:"publicado"
+};
+globalThis.fetch = async (url, init = {}) => {
+ const u=new URL(url);
+ assert.equal(u.origin,process.env.TRAMA_RADAR_SUPABASE_URL);
+ assert.equal(init.headers.get("apikey"),process.env.TRAMA_RADAR_SUPABASE_PUBLISHABLE_KEY);
+ const credential=init.headers.get("authorization");
+ const body=init.body ? JSON.parse(init.body) : null;
+ if(u.pathname==="/auth/v1/token"){
+   authCalls++;
+   if (u.searchParams.get("grant_type")==="refresh_token") assert.match(body.refresh_token,/^synthetic/);
+   else assert.equal(body.email, owner);
+   return Response.json({access_token:token,expires_in:3333});
+ }
+ if(credential!==`Bearer ${token}`) return new Response(null,{status:401});
+ if(u.pathname==="/auth/v1/user"&&init.method==="PUT"){
+   passwordAssignment=body.password;
+   return Response.json({});
+ }
+ if(u.pathname==="/auth/v1/logout") return new Response(null,{status:204});
+ if(u.pathname==="/auth/v1/user")return Response.json({id:uid,email,email_confirmed_at:confirmed?"2026-12-11T12:00Z":null,is_anonymous:false});
+ if(u.pathname==="/rest/v1/user_roles")return Response.json([{role}]);
+ if(u.pathname==="/rest/v1/interpreted_contents"&&init.method==="PATCH"){
+   patch=body;
+   assert.equal(u.searchParams.get("id"),"eq."+id);
+   assert.equal(u.searchParams.get("updated_at"),"eq."+timestamp);
+   return Response.json([{id}]);
+ }
+ if(u.pathname==="/rest/v1/interpreted_contents")return Response.json([event]);
+ throw Error("Unexpected upstream");
+};
+function req(path, options={}){
+ const h={};
+ if(options.cookie)h.cookie=options.cookie;
+ if(options.form)h.origin=options.origin || origin;
+ return new Request((options.host||origin)+path,{method:options.form?"POST":"GET",headers:h,body:options.form&&new URLSearchParams(options.form)});
+}
+let response=await handleTramaAdmin(req("/agenda"));
+assert.equal(response,null);
+response=await handleTramaAdmin(req("/admin"));
+assert.equal(response.status,303);
+assert.equal(response.headers.get("Location"),"/admin/entrar?status=sessao");
+assert.match(response.headers.get("Set-Cookie"),/Max-Age=0; Secure; HttpOnly; SameSite=Strict/);
+response=await handleTramaAdmin(req("/admin/entrar"));
+assert.equal(response.status,200);
+assert.match(await response.text(),/Não há cadastro público/);
+assert.match(response.headers.get("Content-Security-Policy"),/frame-ancestors 'none'/);
+assert.match(response.headers.get("Cache-Control"),/no-store/);
+assert.equal((await handleTramaAdmin(req("/admin/inscrever"))).status,404);
+response=await handleTramaAdmin(req("/admin",{host:"https://preview.example.test"}));
+assert.equal(response.status,503);
+response=await handleTramaAdmin(req("/admin/sessao",{origin:"https://elsewhere.example.test",form:{email:owner,password:"negative"}}));
+assert.equal(response.status,403);
+assert.equal(authCalls,0);
+response=await handleTramaAdmin(req("/admin/sessao",{form:{email:"another@example.test",password:"negative"}}));
+assert.equal(response.status,401);
+assert.equal(authCalls,0);
+response=await handleTramaAdmin(req("/admin/evento/"+id,{form:{title:"non-admin cannot edit"}}));
+assert.equal(response.status,401);
+assert.equal(patch,undefined);
+role="revisor";
+response=await handleTramaAdmin(req("/admin",{cookie:authCookie}));
+assert.equal(response.status,303);
+role="admin";
+email="notowner@example.test";
+response=await handleTramaAdmin(req("/admin",{cookie:authCookie}));
+assert.equal(response.status,303);
+email=owner;
+confirmed=false;
+assert.equal((await handleTramaAdmin(req("/admin",{cookie:authCookie}))).status,303);
+confirmed=true;
+response=await handleTramaAdmin(req("/admin/sessao",{form:{email:owner,password:"synthetic-test-only"}}));
+assert.equal(response.headers.get("Location"),"/admin");
+assert.match(response.headers.get("Set-Cookie"),/HttpOnly/);
+response=await handleTramaAdmin(req("/admin",{cookie:authCookie}));
+assert.equal(response.status,200);
+const view=await response.text();
+assert.match(view,/Evento &lt;em&gt;rascunho&lt;\/em&gt;/);
+assert.doesNotMatch(view,/<em>rascunho<\/em>/);
+response=await handleTramaAdmin(req("/admin/evento/"+id,{cookie:authCookie,form:{updated_at:"old",title:"should not update"}}));
+assert.equal(response.headers.get("Location"),"/admin/evento/"+id+"?status=conflito");
+assert.equal(patch,undefined);
+response=await handleTramaAdmin(req("/admin/evento/"+id,{cookie:authCookie,form:{updated_at:timestamp,title:"Revisado",city:"Caraguatatuba",location:"Novo endereço",visibility:"oculto"}}));
+assert.equal(response.headers.get("Location"),"/admin/evento/"+id+"?status=salvo");
+assert.equal(patch.review_status,"pendente");
+assert.equal(patch.latitude,null);
+assert.equal(patch.longitude,null);
+assert.equal(patch.reviewed_by,uid);
+assert.ok(!("radar_occurrence_key" in patch));
+response=await handleTramaAdmin(req("/admin/sessao",{form:{mode:"invite",refresh:"synthetic-refresh-test",access:token}}));
+assert.equal(response.status,204);
+assert.match(response.headers.get("Set-Cookie"),/i~/);
+assert.equal((await handleTramaAdmin(req("/admin",{cookie:inviteCookie}))).headers.get("Location"),"/admin/definir-senha");
+assert.equal((await handleTramaAdmin(req("/admin/evento/"+id,{cookie:inviteCookie,form:{title:"not yet"}}))).status,403);
+response=await handleTramaAdmin(req("/admin/definir-senha",{cookie:inviteCookie,form:{password:"new-long-test-only",confirm:"new-long-test-only"}}));
+assert.equal(passwordAssignment,"new-long-test-only");
+assert.equal(response.headers.get("Location"),"/admin/entrar?status=completo");
+response=await handleTramaAdmin(req("/admin/sair",{cookie:authCookie,form:{}}));
+assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
+console.log("PASS: public unchanged, guests denied, no signup, origin denied, wrong account/role denied, no preview, escaped HTML, optimistic event edits, invite and password setup contract, logout.");
+

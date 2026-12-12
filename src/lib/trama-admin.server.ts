@@ -1,0 +1,318 @@
+
+const ORIGIN = "https://trama-cultural.vercel.app";
+const HOST = "https://nizllpdlkwiayzzcyssi.supabase.co";
+const COOKIE = "__Host-trama-owner";
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const EDIT_FIELDS = "id,title,category,city,location,price,summary,full_description,event_date,latitude,longitude,review_status,updated_at";
+const cities = ["Caraguatatuba", "Ilhabela", "São Sebastião", "Ubatuba"];
+const headers = {
+  "Cache-Control": "private, no-store, max-age=0",
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self';",
+  "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "X-Robots-Tag": "noindex, nofollow",
+};
+type Config = { key: string; owner: string };
+type Session = { token: string; id: string; invitation: boolean };
+type EventRow = {
+  id: string;
+  title: string | null;
+  category: string | null;
+  city: string | null;
+  location: string | null;
+  price: string | null;
+  summary: string | null;
+  full_description: string | null;
+  event_date: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  review_status: string;
+  updated_at: string;
+};
+
+function config(): Config | null {
+  const key = process.env.TRAMA_RADAR_SUPABASE_PUBLISHABLE_KEY || "";
+  const owner = process.env.TRAMA_ADMIN_OWNER_EMAIL?.trim().toLowerCase() || "";
+  if (process.env.TRAMA_RADAR_SUPABASE_URL !== HOST || !key.startsWith("sb_publishable_") || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) return null;
+  return { key, owner };
+}
+
+async function upstream(c: Config, path: string, init: RequestInit = {}, token?: string) {
+  const h = new Headers(init.headers);
+  h.set("apikey", c.key);
+  h.set("accept", "application/json");
+  if (token) h.set("authorization", `Bearer ${token}`);
+  return fetch(HOST + path, {
+    ...init, headers: h, redirect: "error", signal: AbortSignal.timeout(6500), cache: "no-store",
+  });
+}
+
+function safe(value: unknown): string {
+  const rename: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(value ?? "").replace(/[&<>"']/g, (c) => rename[c]);
+}
+
+function page(title: string, body: string, status = 200) {
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safe(title)} | Trama</title><link rel="stylesheet" href="/admin/painel.css"><link rel="icon" href="/trama-marca.svg"></head><body><header><a href="/agenda">Trama</a><span>Administração</span></header><main><h1>${safe(title)}</h1>${body}</main></body></html>`, { status, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
+}
+
+function redirect(path: string, cookie?: string) {
+  const response = new Response(null, { status: 303, headers: { ...headers, Location: path } });
+  if (cookie) response.headers.set("Set-Cookie", cookie);
+  return response;
+}
+
+function cookie(value = "", age = 0) {
+  return `${COOKIE}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Strict`;
+}
+
+function currentAccess(request: Request) {
+  const values = (request.headers.get("cookie") || "").split(";")
+    .map((entry) => entry.trim()).filter((entry) => entry.startsWith(COOKIE + "="));
+  if (values.length !== 1) return null;
+  const [mode, token] = values[0].slice(COOKIE.length + 1).split("~");
+  if ((mode !== "a" && mode !== "i") || !token || token.length > 3500 || !TOKEN.test(token)) return null;
+  return { token, invitation: mode === "i" };
+}
+
+async function checkAdmin(c: Config, token: string) {
+  if (!token || token.length > 3500 || !TOKEN.test(token)) return null;
+  const verified = await upstream(c, "/auth/v1/user", {}, token);
+  if (!verified.ok) return null;
+  const user = await verified.json() as { id?: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean };
+  if (!user.id || !ID.test(user.id) || user.is_anonymous || !user.email_confirmed_at || user.email?.toLowerCase() !== c.owner) return null;
+  const role = await upstream(c, `/rest/v1/user_roles?select=role&role=eq.admin&user_id=eq.${user.id}&limit=2`, {}, token);
+  if (!role.ok) return null;
+  const rows = await role.json() as unknown;
+  return Array.isArray(rows) && rows.length === 1 && rows[0]?.role === "admin" ? user.id : null;
+}
+
+async function session(c: Config, request: Request): Promise<Session | null> {
+  const a = currentAccess(request);
+  if (!a) return null;
+  const id = await checkAdmin(c, a.token);
+  return id ? { ...a, id } : null;
+}
+
+function json(method: "POST" | "PUT" | "PATCH", data: object, extraHeaders?: Record<string, string>): RequestInit {
+  return { method, headers: { "content-type": "application/json", ...extraHeaders }, body: JSON.stringify(data) };
+}
+
+async function form(request: Request) {
+  if (request.headers.get("origin") !== ORIGIN || new URL(request.url).origin !== ORIGIN ||
+      !request.headers.get("content-type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) return null;
+  const declared = request.headers.get("content-length");
+  if (declared && (!/^\d+$/.test(declared) || Number(declared) > 16000)) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder();
+  let size = 0, text = "";
+  for (;;) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    size += chunk.value.byteLength;
+    if (size > 16000) { await reader.cancel(); return null; }
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  return new URLSearchParams(text + decoder.decode());
+}
+
+const notices: Record<string, string> = {
+  sessao: "Entre novamente para acessar a área administrativa.",
+  negado: "Não foi possível acessar. Confira seus dados ou use um convite válido.",
+  completo: "A senha foi salva. Continue no painel.",
+  salvo: "Alterações salvas.",
+  conflito: "O evento mudou desde que a página foi aberta. Confira a versão atual antes de salvar.",
+  invalido: "Confira os campos obrigatórios e tente novamente.",
+};
+
+function info(code: string | null) {
+  return code && Object.hasOwn(notices, code) ? `<p class="notice" role="status">${notices[code]}</p>` : "";
+}
+
+function login(url: URL, error = false) {
+  return page("Entrar no painel", `<p>Acesso reservado à administração do Trama. Não há cadastro público.</p>
+<div id="invite-status" class="notice" role="status" hidden></div>
+${info(error ? "negado" : url.searchParams.get("status"))}
+<form id="login" method="post" action="/admin/sessao"><label>E-mail<input name="email" type="email" required autocomplete="username" maxlength="254"></label><label>Senha<input name="password" type="password" required autocomplete="current-password" maxlength="128"></label><button>Entrar</button></form>
+<p>Se recebeu um convite, abra o link enviado ao seu e-mail para iniciar o acesso.</p>
+<script src="/admin/convite.js" defer></script>`, error ? 401 : 200);
+}
+
+async function establish(c: Config, data: URLSearchParams, url: URL) {
+  const isInvite = data.get("mode") === "invite";
+  const refresh = data.get("refresh") || "";
+  const email = data.get("email")?.trim().toLowerCase();
+  const password = data.get("password") || "";
+  // Check the already-authenticated invite before rotating its refresh token.
+  // The owner can retry if role assignment was still finishing when they clicked.
+  const inviteId = isInvite ? await checkAdmin(c, data.get("access") || "") : null;
+  if (isInvite && !inviteId) return new Response(null, { status: 401, headers });
+  const input = isInvite
+    ? /^[A-Za-z0-9_.-]{12,1024}$/.test(refresh) && { refresh_token: refresh }
+    : email === c.owner && password.length > 0 && password.length <= 128 && { email, password };
+  if (!input) return isInvite ? new Response(null, { status: 401, headers }) : login(url, true);
+  const result = await upstream(c, `/auth/v1/token?grant_type=${isInvite ? "refresh_token" : "password"}`, json("POST", input));
+  if (!result.ok) return isInvite ? new Response(null, { status: result.status === 429 ? 429 : 401, headers }) : login(url, true);
+  const a = await result.json() as { access_token?: string; expires_in?: number };
+  const issuedId = a.access_token ? await checkAdmin(c, a.access_token) : null;
+  if (!a.access_token || !Number.isFinite(a.expires_in) || a.expires_in! < 30 || !issuedId || (isInvite && inviteId !== issuedId)) {
+    return isInvite ? new Response(null, { status: 401, headers }) : login(url, true);
+  }
+  const expiry = Math.min(isInvite ? 600 : 3600, Math.floor(a.expires_in!));
+  const cvalue = cookie(`${isInvite ? "i" : "a"}~${a.access_token}`, expiry);
+  if (isInvite) return new Response(null, { status: 204, headers: { ...headers, "Set-Cookie": cvalue } });
+  return redirect("/admin", cvalue);
+}
+
+function showPassword(status: string | null) {
+  return page("Definir senha", `<p>Escolha uma senha exclusiva para entrar no painel depois que este convite expirar.</p>${info(status)}<form method="post" action="/admin/definir-senha"><label>Nova senha<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirme a senha<input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button>Salvar senha</button></form><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form>`);
+}
+
+function date(value: string | null) {
+  const d = value ? new Date(value) : null;
+  return d && Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(d) : "Sem data";
+}
+
+async function fetchEvents(c: Config, a: Session, id?: string) {
+  const query = new URLSearchParams({ select: EDIT_FIELDS, limit: id ? "1" : "300", order: "event_date.asc.nullslast,title.asc" });
+  if (id) query.set("id", "eq." + id);
+  const result = await upstream(c, "/rest/v1/interpreted_contents?" + query, {}, a.token);
+  if (!result.ok) throw new Error("Agenda unavailable");
+  const data = await result.json() as EventRow[];
+  if (!Array.isArray(data)) throw new Error("Agenda unavailable");
+  return data;
+}
+
+function rowTitle(row: EventRow) {
+  return `<a class="item" href="/admin/evento/${safe(row.id)}"><span><strong>${safe(row.title || "Evento sem título")}</strong><small>${safe(row.city || "Cidade não informada")} · ${safe(date(row.event_date))}</small></span><span class="badge">${row.review_status === "publicado" ? "Publicado" : "Não publicado"}</span></a>`;
+}
+
+function dashboard(rows: EventRow[], status: string | null) {
+  return page("Painel do Trama", `<div class="bar"><p>Edite a programação e controle quais eventos aparecem na agenda pública.</p><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form></div>${info(status)}
+<section aria-label="Eventos da agenda">${rows.length ? rows.filter((row) => ID.test(row.id)).map(rowTitle).join("") : "<p>Nenhum evento encontrado.</p>"}</section>`);
+}
+
+function edit(row: EventRow, status: string | null) {
+  return page("Editar evento", `<p><a href="/admin">Voltar ao painel</a> · ${safe(date(row.event_date))}</p>${info(status)}<form method="post" action="/admin/evento/${safe(row.id)}">
+<input type="hidden" name="updated_at" value="${safe(row.updated_at)}">
+<label>Título<input name="title" required maxlength="160" value="${safe(row.title)}"></label>
+<div class="columns"><label>Categoria<input name="category" maxlength="80" value="${safe(row.category)}"></label>
+<label>Município<select name="city" required><option value="">Selecione</option>${cities.map((city) => `<option${row.city === city ? " selected" : ""}>${safe(city)}</option>`).join("")}</select></label></div>
+<label>Local e endereço<input name="location" required maxlength="300" value="${safe(row.location)}"></label>
+<label>Entrada<input name="price" maxlength="180" value="${safe(row.price)}" placeholder="Gratuito, pago ou valor informado"></label>
+<label>Resumo<textarea name="summary" maxlength="500" rows="2">${safe(row.summary)}</textarea></label>
+<label>Descrição<textarea name="full_description" maxlength="2500" rows="5">${safe(row.full_description)}</textarea></label>
+<p class="notice">Se o local ou a cidade mudar, o pino anterior é removido até que o novo ponto seja conferido.</p>
+<label>Visibilidade<select name="visibility"><option value="publicado"${row.review_status === "publicado" ? " selected" : ""}>Publicado na agenda</option><option value="oculto"${row.review_status !== "publicado" ? " selected" : ""}>Não publicado</option></select></label>
+<button>Salvar alterações</button></form>`);
+}
+
+async function editEvent(c: Config, a: Session, id: string, data: URLSearchParams) {
+  const path = "/admin/evento/" + id;
+  const [row] = await fetchEvents(c, a, id);
+  if (!row) return page("Evento não encontrado", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
+  if (data.get("updated_at") !== row.updated_at) return redirect(path + "?status=conflito");
+  const take = (key: string, max: number) => data.get(key)?.trim().slice(0, max) || null;
+  const title = take("title", 160), city = take("city", 80), location = take("location", 300);
+  const visibility = data.get("visibility");
+  if (!title || !city || !cities.includes(city) || !location || (visibility !== "oculto" && visibility !== "publicado")) return redirect(path + "?status=invalido");
+  if (visibility === "publicado" && !row.event_date) return redirect(path + "?status=invalido");
+  const patch = {
+    title, city, location, category: take("category", 80), price: take("price", 180), summary: take("summary", 500), full_description: take("full_description", 2500),
+    review_status: visibility === "publicado" ? "publicado" : row.review_status === "publicado" ? "pendente" : row.review_status,
+    ...(city !== row.city || location !== row.location ? { latitude: null, longitude: null } : {}),
+    reviewed_by: a.id, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+  };
+  const query = new URLSearchParams({ id: "eq." + id, updated_at: "eq." + row.updated_at, select: "id" });
+  const result = await upstream(c, "/rest/v1/interpreted_contents?" + query, json("PATCH", patch, { Prefer: "return=representation" }), a.token);
+  if (!result.ok) throw new Error("Event update unavailable");
+  const updated = await result.json() as { id: string }[];
+  if (!Array.isArray(updated) || updated.length !== 1 || updated[0].id !== id) return redirect(path + "?status=conflito");
+  return redirect(path + "?status=salvo");
+}
+
+const style = `*{box-sizing:border-box}body{margin:0;background:#fffcf7;color:#27241f;font:16px/1.5 system-ui,sans-serif}header{background:#a4211b;color:#fff;padding:1rem max(1rem,calc((100% - 54rem)/2));display:flex;align-items:center;gap:1rem}header a{color:#fff;font:bold 1.4rem Georgia,serif}.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem}main{max-width:56rem;margin:auto;padding:1.2rem 1rem 3rem}h1{font:700 clamp(2rem,6vw,3rem)/1.15 Georgia,serif;margin:.6rem 0 1rem}form,label{display:grid;gap:.45rem}form{gap:.9rem;margin:1rem 0}input,textarea,select,button{font:inherit}input,textarea,select{width:100%;border:1px solid #c6b8a6;padding:.6rem;border-radius:.5rem;background:#fff;color:#27241f}input:focus,textarea:focus,select:focus{outline:2px solid #a4211b;outline-offset:2px}button{justify-self:start;border:0;border-radius:.55rem;padding:.55rem 1rem;font-weight:700;background:#a4211b;color:#fff;cursor:pointer}.secondary{border:1px solid #a4211b;background:#fff;color:#861811}.item{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.8rem;background:#fff;border:1px solid #dfd0bb;border-radius:.65rem;margin:.5rem 0;color:inherit;text-decoration:none}.item:hover,.item:focus-visible{border-color:#a4211b}.item small{display:block;color:#55493c}.badge,.notice{background:#fae5b1;color:#572810;padding:.35rem .65rem;border-radius:.5rem}.badge{font-size:.8rem;white-space:nowrap}a{color:#861811}.columns{display:grid;gap:1rem}@media(min-width:35rem){.columns{grid-template-columns:1fr 1fr}}`;
+
+const inviteScript = `(async () => {
+  if(!location.hash) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const refresh = params.get("refresh_token");
+  const access = params.get("access_token");
+  const type = params.get("type");
+  const status = document.getElementById("invite-status");
+  history.replaceState(null, "", location.pathname + location.search);
+  if(!status) return;
+  status.hidden = false;
+  if(!refresh || !access || !["invite","magiclink","recovery"].includes(type)) {
+    status.textContent = "O convite não está disponível ou expirou.";
+    return;
+  }
+  async function validateInvite() {
+    status.textContent = "Validando seu acesso…";
+    try {
+      const response = await fetch("/admin/sessao", {method:"POST", credentials:"same-origin",
+        body:new URLSearchParams({ mode:"invite", refresh, access })});
+      if(response.status !== 204) throw new Error();
+      location.replace("/admin/definir-senha");
+    } catch {
+      status.textContent = "Não foi possível validar o convite. Se o acesso acabou de ser criado, aguarde e tente novamente sem fechar esta página.";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Tentar novamente";
+      retry.addEventListener("click", validateInvite, { once:true });
+      status.append(document.createElement("br"), retry);
+    }
+  }
+  await validateInvite();
+})();`;
+
+export async function handleTramaAdmin(request: Request): Promise<Response | null> {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/$/, "");
+  if (path !== "/admin" && !path.startsWith("/admin/")) return null;
+  if (url.origin !== ORIGIN) return new Response("Área ainda indisponível.", { status: 503, headers });
+  const c = config();
+  if (!c) return new Response("Área ainda indisponível.", { status: 503, headers });
+  const isGet = request.method === "GET";
+  if (isGet && path === "/admin/painel.css") return new Response(style, { headers: { ...headers, "Content-Type": "text/css; charset=utf-8" } });
+  if (isGet && path === "/admin/convite.js") return new Response(inviteScript, { headers: { ...headers, "Content-Type": "application/javascript; charset=utf-8" } });
+  if (isGet && path === "/admin/entrar") return login(url);
+  const eventId = path.startsWith("/admin/evento/") ? path.slice("/admin/evento/".length) : "";
+  if (!["/admin", "/admin/sessao", "/admin/definir-senha", "/admin/sair"].includes(path) && !ID.test(eventId)) return page("Página não encontrada", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
+  if (!isGet && request.method !== "POST") return new Response(null, { status: 405, headers });
+  try {
+    const data = isGet ? null : await form(request);
+    if (!isGet && !data) return new Response("Solicitação recusada.", { status: 403, headers });
+    if (!isGet && path === "/admin/sessao") return await establish(c, data!, url);
+    if (!isGet && path === "/admin/sair") {
+      const previous = currentAccess(request);
+      if (previous) await upstream(c, "/auth/v1/logout?scope=local", { method: "POST" }, previous.token).catch(() => null);
+      return redirect("/admin/entrar", cookie());
+    }
+    const a = await session(c, request);
+    if (!a) return isGet ? redirect("/admin/entrar?status=sessao", cookie()) : new Response("Sessão necessária.", { status: 401, headers });
+    if (path === "/admin/definir-senha") {
+      if (!a.invitation) return redirect("/admin");
+      if (isGet) return showPassword(url.searchParams.get("status"));
+      const password = data!.get("password") || "";
+      if (password.length < 12 || password.length > 128 || password !== data!.get("confirm")) return redirect("/admin/definir-senha?status=invalido");
+      const updated = await upstream(c, "/auth/v1/user", json("PUT", { password }), a.token);
+      if (!updated.ok) throw new Error("Password setup unavailable");
+      return redirect("/admin/entrar?status=completo", cookie());
+    }
+    if (a.invitation) return isGet ? redirect("/admin/definir-senha") : new Response("Conclua o convite.", { status: 403, headers });
+    if (path === "/admin" && isGet) return dashboard(await fetchEvents(c, a), url.searchParams.get("status"));
+    if (eventId && isGet) {
+      const [row] = await fetchEvents(c, a, eventId);
+      return row ? edit(row, url.searchParams.get("status")) : page("Evento não encontrado", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
+    }
+    if (eventId && !isGet) return await editEvent(c, a, eventId, data!);
+    return new Response(null, { status: 405, headers });
+  } catch {
+    return page("Não foi possível concluir", '<p>Tente novamente em instantes. <a href="/admin">Voltar ao painel</a></p>', 503);
+  }
+}
+
