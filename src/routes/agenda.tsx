@@ -6,6 +6,8 @@ import {
   ArrowRight,
   AtSign,
   CalendarDays,
+  Minus,
+  Plus,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -530,6 +532,8 @@ function PublicAgenda() {
   const [appliedTo, setAppliedTo] = useState("");
   const [includePast, setIncludePast] = useState(false);
   const [view, setView] = useState<ViewMode>("list");
+  const [today, setToday] = useState(todayEventDateKey);
+  const [listDisclosure, setListDisclosure] = useState<{ scope: string; openDate: string | null } | null>(null);
   const [month, setMonth] = useState(() => {
     const today = todayEventDateKey();
     const date = new Date(`${today}T12:00:00`);
@@ -563,6 +567,7 @@ function PublicAgenda() {
     let running = false;
     const loadEvents = async () => {
       if (running) return;
+      setToday(todayEventDateKey());
       running = true;
       try {
         const response = await fetch("/api/public/events", { cache: "no-store", signal: controller.signal });
@@ -606,7 +611,7 @@ function PublicAgenda() {
   );
 
   const filtered = useMemo(() => {
-    const defaultFrom = !includePast && !appliedFrom && !appliedTo ? todayKey() : "";
+    const defaultFrom = !includePast && !appliedFrom && !appliedTo ? today : "";
     const effectiveFrom = appliedFrom || defaultFrom;
     return events.filter((event) => {
       const haystack = normalize(`${event.title} ${event.category} ${event.location} ${event.city} ${event.summary}`);
@@ -620,7 +625,7 @@ function PublicAgenda() {
         (!appliedTo || key <= appliedTo)
       );
     });
-  }, [events, query, city, category, price, appliedFrom, appliedTo, includePast]);
+  }, [events, query, city, category, price, appliedFrom, appliedTo, includePast, today]);
 
   const grouped = useMemo(
     () => Object.entries(filtered.reduce<Record<string, EventItem[]>>((groups, event) => {
@@ -630,6 +635,13 @@ function PublicAgenda() {
     }, {})).sort(([a], [b]) => a.localeCompare(b)),
     [filtered],
   );
+
+  const disclosureScope = JSON.stringify([today, query, city, category, price, appliedFrom, appliedTo, includePast]);
+  const firstUpcomingDate = grouped.find(([key]) => key >= today)?.[0] ?? null;
+  const requestedOpen = listDisclosure?.scope === disclosureScope ? listDisclosure.openDate : firstUpcomingDate;
+  const openedDate = requestedOpen !== null && !grouped.some(([key]) => key === requestedOpen)
+    ? firstUpcomingDate
+    : requestedOpen;
 
   const featured = useMemo(() => {
     const now = new Date().toISOString();
@@ -711,8 +723,8 @@ function PublicAgenda() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
           <a href="#buscar-eventos" className="py-1 underline-offset-4 hover:underline">Buscar eventos</a>
           <a href="#categorias" className="py-1 underline-offset-4 hover:underline">Categorias</a>
-          <a href="#mapa-cultural" className="py-1 underline-offset-4 hover:underline">Mapa cultural</a>
           <a href="#programacao" className="py-1 underline-offset-4 hover:underline">Programação</a>
+          <a href="#mapa-cultural" className="py-1 underline-offset-4 hover:underline">Mapa cultural</a>
           <Link to="/quem-somos" className="py-1 text-[#ffe396] underline-offset-4 hover:underline">Conheça a Trama</Link>
         </div>
       </nav>
@@ -781,8 +793,6 @@ function PublicAgenda() {
         </div>
       </section>
 
-      <EventsMap events={filtered} onSelect={setSelected} />
-
       <FeaturedEvents events={featured} onSelect={setSelected} />
 
       <section id="programacao" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14">
@@ -816,17 +826,44 @@ function PublicAgenda() {
         ) : null}
 
         {!loading && filtered.length && view === "list" ? (
-          <div className="space-y-10">
-            {grouped.map(([key, items]) => (
-              <section key={key}>
-                <div className="mb-3 flex items-center gap-3">
-                  <CalendarDays className="h-5 w-5 text-amber-500" />
-                  <h2 className="font-extrabold capitalize">{new Date(`${key}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</h2>
-                  <div className="h-px flex-1 bg-[#e2d7c8]" />
-                </div>
-                <div className="space-y-2">{items.map((event) => <EventRow key={event.id} event={event} onSelect={setSelected} />)}</div>
-              </section>
-            ))}
+          <div className="space-y-2.5">
+            {grouped.map(([key, items]) => {
+              const expanded = openedDate === key;
+              const id = `agenda-dia-${key}`;
+              return (
+                <section key={key} className="overflow-hidden rounded-xl border border-[#dfd0bb] bg-white">
+                  <h3>
+                    <button
+                      type="button"
+                      id={`${id}-toggle`}
+                      aria-expanded={expanded}
+                      aria-controls={`${id}-events`}
+                      onClick={() => setListDisclosure({ scope: disclosureScope, openDate: expanded ? null : key })}
+                      className="flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left transition hover:bg-[#fff5e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#ad231b] sm:gap-3 sm:px-4"
+                    >
+                      <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[#a43a28] sm:size-5" />
+                      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm sm:text-base">
+                        {key === today ? <span className="font-black text-[#861811]">Hoje</span> : null}
+                        <time dateTime={key} className="font-extrabold first-letter:uppercase">
+                          {formatEventDate(key, { weekday: "long", day: "numeric", month: "long" })}
+                        </time>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[#fff0cf] px-2 py-1 text-xs font-bold text-[#672b1f]">
+                        {items.length} {items.length === 1 ? "evento" : "eventos"}
+                      </span>
+                      {expanded ? <Minus aria-hidden="true" className="size-4 shrink-0 text-[#ad231b] sm:size-5" /> : <Plus aria-hidden="true" className="size-4 shrink-0 text-[#ad231b] sm:size-5" />}
+                    </button>
+                  </h3>
+                  <div id={`${id}-events`} aria-labelledby={`${id}-toggle`} hidden={!expanded}>
+                    {expanded ? (
+                      <div className="space-y-2 border-t border-[#efe4d6] bg-[#fffcf7] p-2 sm:p-3">
+                        {items.map((event) => <EventRow key={event.id} event={event} onSelect={setSelected} />)}
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         ) : null}
 
@@ -861,6 +898,8 @@ function PublicAgenda() {
           />
         ) : null}
       </section>
+
+      <EventsMap events={filtered} onSelect={setSelected} />
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-h-[88vh] overflow-y-auto border-[#ddcfbd] bg-[#fffdf8] text-[#292620] sm:max-w-2xl">
