@@ -56,7 +56,7 @@ function AboutTrama() {
             <p className="mt-4 leading-relaxed">
               O Trama começou como <strong>Inimigos do Fim</strong>. A ideia era simples: reunir em
               uma agenda os eventos culturais do Litoral Norte de São Paulo que apareciam
-              espalhados pelas redes. Uma das primeiras fontes era o grupo de WhatsApp do Luiz,
+              espalhados pelas redes. Uma das primeiras fontes era o grupo de WhatsApp do Luis,
               além dos perfis públicos que já divulgavam a programação da região.
             </p>
             <p className="mt-4 leading-relaxed">
