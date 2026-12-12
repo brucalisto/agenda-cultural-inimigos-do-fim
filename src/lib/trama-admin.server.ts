@@ -146,7 +146,8 @@ const notices: Record<string, string> = {
   senha_atual: "A senha atual não confere. Nenhuma alteração foi feita.",
   senha_nova: "A nova senha precisa ter pelo menos 12 caracteres, ser diferente da atual e coincidir com a confirmação.",
   senha_alterada: "Senha alterada com segurança. Entre com sua nova senha.",
-  recuperacao_solicitada: "Se esse e-mail estiver habilitado, você receberá instruções para trocar a senha. Abra o link no mesmo navegador.",
+  recuperacao_solicitada: "Se esse e-mail estiver habilitado, você receberá instruções para trocar a senha. Use o código do e-mail nesta página, ou abra o link no mesmo navegador se a mensagem ainda vier com link.",
+  codigo_invalido: "Não foi possível confirmar o código. Confira o e-mail mais recente e o código, ou solicite outro se ele tiver expirado.",
   recuperacao_invalida: "O link não pôde ser validado. Solicite outro e abra-o no mesmo navegador em que fez o pedido.",
   salvo: "Alterações salvas.",
   conflito: "O evento mudou desde que a página foi aberta. Confira a versão atual antes de salvar.",
@@ -172,12 +173,16 @@ function recoveryEnabled() {
   return process.env.TRAMA_ADMIN_RECOVERY_READY === "1";
 }
 
-function recoveryPage(status: string | null) {
+function recoveryPage(status: string | null, started: boolean) {
   return page("Recuperar senha", `<p><a href="/admin/entrar">Voltar para o login</a></p>
-${recoveryEnabled() ? `${info(status)}<p>Informe o e-mail da sua conta administrativa. Se receber o link, abra-o no mesmo navegador que usou para fazer o pedido.</p>
+${recoveryEnabled() ? `${info(status)}<p>Informe o e-mail da sua conta administrativa. Use este navegador para concluir o pedido.</p>
 <form method="post" action="/admin/recuperar-senha">
 <label>E-mail<input name="email" type="email" required autocomplete="email" maxlength="254"></label>
-<button>Solicitar link de recuperação</button></form>` : '<p class="notice" role="status">O envio de e-mails de recuperação ainda não está disponível. Nenhuma solicitação foi enviada.</p>'}`);
+<button>Solicitar recuperação</button></form>
+${started ? `<form method="post" action="/admin/recuperar-senha">
+<input type="hidden" name="mode" value="code">
+<label>Código do e-mail<input name="token" inputmode="numeric" pattern="[0-9]{6,10}" required autocomplete="one-time-code" minlength="6" maxlength="10"></label>
+<button>Confirmar código</button></form>` : ""}` : '<p class="notice" role="status">O envio de e-mails de recuperação ainda não está disponível. Nenhuma solicitação foi enviada.</p>'}`);
 }
 
 function recoveryCookie(verifier = "", seconds = 0) {
@@ -213,6 +218,28 @@ async function requestRecovery(c: Config, request: Request, data: URLSearchParam
   // Reuse the verifier on retries; Supabase's per-account send limits apply.
   // Identical responses do not disclose whether the email matched.
   return redirect("/admin/recuperar-senha?status=recuperacao_solicitada", recoveryCookie(verifier, 900));
+}
+
+// The provider validates the one-time code and enforces verification limits.
+// Only an in-progress request in this browser may create a password-setup session.
+async function finishRecoveryByCode(c: Config, request: Request, data: URLSearchParams) {
+  const failure = "/admin/recuperar-senha?status=codigo_invalido";
+  const code = data.get("token")?.trim() || "";
+  if (!recoveryEnabled() || !getRecoveryVerifier(request) || data.getAll("token").length !== 1 || !/^[0-9]{6,10}$/.test(code)) return redirect(failure);
+  try {
+    const response = await upstream(c, "/auth/v1/verify", json("POST", { type: "recovery", email: c.owner, token: code }));
+    if (!response.ok) return redirect(failure);
+    const result = await response.json() as { access_token?: string; expires_in?: number };
+    if (!result.access_token || !Number.isFinite(result.expires_in) || result.expires_in! < 30 ||
+        !TOKEN.test(result.access_token) || result.access_token.length > 3500 || !await checkAdmin(c, result.access_token)) {
+      return redirect(failure, recoveryCookie());
+    }
+    const ready = redirect("/admin/definir-senha", cookie(`i~${result.access_token}`, Math.min(600, Math.floor(result.expires_in!))));
+    ready.headers.append("Set-Cookie", recoveryCookie());
+    return ready;
+  } catch {
+    return redirect(failure);
+  }
 }
 
 async function finishRecovery(c: Config, request: Request, url: URL) {
@@ -515,9 +542,12 @@ export async function handleTramaAdmin(request: Request): Promise<Response | nul
   if (isGet && path === "/admin/convite.js") return new Response(inviteScript, { headers: { ...headers, "Content-Type": "application/javascript; charset=utf-8" } });
   if (isGet && path === "/admin/entrar") {
     if (url.searchParams.has("code")) return await finishRecovery(c, request, url);
+    if (url.searchParams.get("error_code") === "otp_expired" && getRecoveryVerifier(request)) {
+      return redirect("/admin/recuperar-senha?status=recuperacao_invalida");
+    }
     return login(url);
   }
-  if (isGet && path === "/admin/recuperar-senha") return recoveryPage(url.searchParams.get("status"));
+  if (isGet && path === "/admin/recuperar-senha") return recoveryPage(url.searchParams.get("status"), Boolean(getRecoveryVerifier(request)));
   const eventId = path.startsWith("/admin/evento/") ? path.slice("/admin/evento/".length) : "";
   if (!["/admin", "/admin/sessao", "/admin/definir-senha", "/admin/alterar-senha", "/admin/recuperar-senha", "/admin/sair"].includes(path) && !ID.test(eventId)) return page("Página não encontrada", '<p><a href="/admin">Voltar ao painel</a></p>', 404);
   if (!isGet && request.method !== "POST") return new Response(null, { status: 405, headers });
@@ -525,7 +555,8 @@ export async function handleTramaAdmin(request: Request): Promise<Response | nul
     const data = isGet ? null : await form(request);
     if (!isGet && !data) return new Response("Solicitação recusada.", { status: 403, headers });
     if (!isGet && path === "/admin/sessao") return await establish(c, data!, url);
-    if (!isGet && path === "/admin/recuperar-senha") return await requestRecovery(c, request, data!);
+    if (!isGet && path === "/admin/recuperar-senha") return data!.get("mode") === "code"
+      ? await finishRecoveryByCode(c, request, data!) : await requestRecovery(c, request, data!);
     if (!isGet && path === "/admin/sair") {
       const previous = currentAccess(request);
       if (previous) await upstream(c, "/auth/v1/logout?scope=local", { method: "POST" }, previous.token).catch(() => null);
