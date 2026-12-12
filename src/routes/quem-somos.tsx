@@ -28,27 +28,30 @@ function AboutTrama() {
     <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
       {agendaOnly ? <AgendaLaunchHeader /> : <EcosystemHeader />}
       <main>
-        <section className="bg-[#ec2300] text-black">
+        <section className="bg-[#ec2300] text-white">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[.22em] text-black">
+              <p className="w-fit rounded-full bg-[#a71900] px-3 py-1 text-xs font-bold uppercase tracking-[.22em] text-white">
                 Quem somos
               </p>
               <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-6xl">
                 Tecendo histórias
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed">
+              <p className="mt-5 max-w-xl text-xl font-bold leading-relaxed">
                 Trama é um tecido cultural. São linhas que se conectam, é a comunidade que resiste e a história que a
                 gente faz em coletivo.
               </p>
             </div>
-            <img
-              src="/trama-tracado.svg"
-              width={544}
-              height={360}
-              alt=""
-              className="mx-auto max-h-56 w-full max-w-md md:max-h-none"
-            />
+            <div className="mx-auto grid aspect-square w-full max-w-[18rem] place-items-center rounded-full bg-[#fbf3ea] p-6 shadow-xl sm:max-w-[21rem]">
+              <img
+                src="/trama-logo-hero-transparente.webp"
+                width={480}
+                height={480}
+                alt="Símbolo do Trama: três figuras entrelaçadas"
+                fetchPriority="high"
+                className="h-auto w-full"
+              />
+            </div>
           </div>
         </section>
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
