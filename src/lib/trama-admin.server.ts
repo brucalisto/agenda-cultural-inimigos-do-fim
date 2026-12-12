@@ -8,6 +8,10 @@ const RECOVERY_COOKIE = "__Host-trama-recovery";
 const RECOVERY_VERIFIER = /^[A-Za-z0-9_-]{64}$/;
 const RECOVERY_CODE = /^[A-Za-z0-9_-]{20,256}$/;
 const RECOVERY_REDIRECT = ORIGIN + "/admin/entrar";
+// Supabase can take up to ten seconds just for SMTP. Leave room for network
+// overhead and for the provider's transaction to finish after sending mail.
+const RECOVERY_UPSTREAM_MS = 12000;
+const RECOVERY_RESPONSE_MS = 12500;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const EDIT_FIELDS = "id,title,category,city,location,price,summary,full_description,event_date,latitude,longitude,review_status,updated_at";
@@ -193,11 +197,11 @@ async function requestRecovery(c: Config, request: Request, data: URLSearchParam
     const url = "/auth/v1/recover?" + new URLSearchParams({ redirect_to: RECOVERY_REDIRECT });
     // Do not surface whether Auth knows the account, rejected delivery, or rate limited it.
     // Bound the upstream timeout below the uniform response delay.
-    await upstream(c, url, json("POST", { email: c.owner, code_challenge: challenge, code_challenge_method: "s256" }), undefined, 2200)
+    await upstream(c, url, json("POST", { email: c.owner, code_challenge: challenge, code_challenge_method: "s256" }), undefined, RECOVERY_UPSTREAM_MS)
       .then((result) => result.body?.cancel())
       .catch(() => null);
   }
-  const delay = Math.max(0, 2500 - (performance.now() - start));
+  const delay = Math.max(0, RECOVERY_RESPONSE_MS - (performance.now() - start));
   if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
   // Reuse the verifier on retries; Supabase's per-account send limits apply.
   // Identical responses do not disclose whether the email matched.

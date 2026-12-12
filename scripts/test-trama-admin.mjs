@@ -36,6 +36,9 @@ globalThis.fetch = async (url, init = {}) => {
  const body=init.body ? JSON.parse(init.body) : null;
  if(u.pathname==="/auth/v1/recover") {
    recoveryAttempts++;
+   assert.equal(init.signal.aborted,false);
+   await new Promise((resolve) => setTimeout(resolve, 2300));
+   assert.equal(init.signal.aborted,false, "mail provider must have time to finish after SMTP");
    assert.equal(u.searchParams.get("redirect_to"),origin + "/admin/entrar");
    assert.equal(body.email,owner);
    assert.equal(body.code_challenge_method,"s256");
