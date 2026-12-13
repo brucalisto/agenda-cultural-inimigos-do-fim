@@ -16,6 +16,28 @@ export type PublicEventSourceRow = Record<string, unknown> & {
   extracted_data?: unknown;
 };
 
+function programStartTimes(extracted: Record<string, unknown> | null, days: string[]) {
+  const times: Record<string, string> = {};
+  const validTime = (value: unknown): value is string =>
+    typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const scheduled = extracted?.programacao;
+  if (Array.isArray(scheduled)) {
+    for (const item of scheduled) {
+      if (!item || typeof item !== "object") continue;
+      const { date, time } = item;
+      if (typeof date !== "string" || !days.includes(date) || !validTime(time)) continue;
+      if (!times[date] || time < times[date]) times[date] = time;
+    }
+  }
+  const explicit = extracted?.program_start_times;
+  if (explicit && typeof explicit === "object" && !Array.isArray(explicit)) {
+    for (const [day, time] of Object.entries(explicit)) {
+      if (days.includes(day) && validTime(time)) times[day] = time;
+    }
+  }
+  return Object.keys(times).length ? times : null;
+}
+
 function timeWasInformed(row: PublicEventSourceRow) {
   if (typeof row.time_was_informed === "boolean") return row.time_was_informed;
   const extracted =
@@ -52,7 +74,10 @@ export function buildPublicAgendaEvents(
 
       const extracted = row.extracted_data && typeof row.extracted_data === "object" && !Array.isArray(row.extracted_data)
         ? row.extracted_data as Record<string, unknown> : null;
-      const start = publicEventDate ? eventDateKey(publicEventDate) : "";
+      const displayStart = publicEventDate ? eventDateKey(publicEventDate) : "";
+      const editionStart = extracted?.edition_start_date;
+      const start = displayStart && validEventDay(editionStart) && editionStart <= displayStart
+        ? editionStart : displayStart;
       const rawEndValue = row.event_ends_at ?? extracted?.ends_at;
       const rawEndAt = typeof rawEndValue === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(rawEndValue)
         ? rawEndValue : null;
@@ -75,6 +100,7 @@ export function buildPublicAgendaEvents(
         event_end_date: endDay,
         event_ends_at: endsAt,
         program_dates: programDates.length ? programDates : null,
+        program_start_times: programStartTimes(extracted, programDates.length ? programDates : [start]),
         source_url: typeof row.source_url === "string" ? row.source_url : null,
         location: typeof row.location === "string" ? row.location : null,
         keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : null,
@@ -84,6 +110,6 @@ export function buildPublicAgendaEvents(
     });
 
   return expandPublishedRecurringRows(publishedRows, options).map(({ extracted_data: _privateMetadata, ...row }) =>
-    row.recurrence_date ? { ...row, event_end_date: null, event_ends_at: null, program_dates: null } : row,
+    row.recurrence_date ? { ...row, event_end_date: null, event_ends_at: null, program_dates: null, program_start_times: null } : row,
   );
 }
