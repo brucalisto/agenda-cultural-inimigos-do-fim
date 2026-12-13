@@ -65,6 +65,7 @@ type EventItem = {
   event_end_date?: string | null;
   event_ends_at?: string | null;
   program_dates?: string[] | null;
+  program_start_times?: Record<string, string> | null;
   location: string | null;
   city: string | null;
   price: string | null;
@@ -205,7 +206,19 @@ function ViewSelector({ view, onView }: { view: ViewMode; onView: (view: ViewMod
   );
 }
 
-function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: EventItem) => void }) {
+function eventTimeForDay(event: EventItem, day: string) {
+  const time = event.program_start_times?.[day] ??
+    (eventDateKey(event.event_date) === day ? formatEventTime(event.event_date) : null);
+  return time && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : null;
+}
+
+function compareEventsForDay(day: string, a: EventItem, b: EventItem) {
+  return (eventTimeForDay(a, day) ?? "99:99").localeCompare(eventTimeForDay(b, day) ?? "99:99")
+    || (a.title ?? "").localeCompare(b.title ?? "", "pt-BR")
+    || a.id.localeCompare(b.id);
+}
+
+function EventCard({ event, day, onSelect }: { event: EventItem; day: string; onSelect: (event: EventItem) => void }) {
   const kind = priceKind(event.price);
   return (
     <button
@@ -253,7 +266,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
         <div className="mt-4 space-y-2 border-t border-[#eee4d6] pt-4 text-xs text-[#5f574d]">
           <p className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-amber-400" />
-            {event.event_end_date && event.event_end_date > eventDateKey(event.event_date) ? formatEventSchedule(event) : formatEventTime(event.event_date)}
+            {eventTimeForDay(event, day) ?? "Horário não informado"}
           </p>
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -268,7 +281,7 @@ function EventCard({ event, onSelect }: { event: EventItem; onSelect: (event: Ev
   );
 }
 
-function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: EventItem) => void }) {
+function EventRow({ event, day, onSelect }: { event: EventItem; day: string; onSelect: (event: EventItem) => void }) {
   const kind = priceKind(event.price);
   return (
     <button
@@ -278,7 +291,7 @@ function EventRow({ event, onSelect }: { event: EventItem; onSelect: (event: Eve
       className="group grid w-full gap-3 rounded-2xl border border-[#e2d7c8] bg-white p-4 text-left shadow-[0_7px_22px_rgba(74,52,31,.05)] transition hover:border-[#c78a35] hover:shadow-[0_10px_28px_rgba(133,76,32,.10)] md:grid-cols-[90px_1fr_170px_150px_auto] md:items-center"
     >
       <div>
-        <p className="text-lg font-black text-[#292620]">{formatEventTime(event.event_date)}</p>
+        <p className="text-lg font-black text-[#292620]">{eventTimeForDay(event, day) ?? "Horário não informado"}</p>
         <p className="text-xs text-[#776b5c]">{event.event_end_date && event.event_end_date > eventDateKey(event.event_date) ? formatEventSchedule(event).split(" · ")[0] : formatEventDate(event.event_date)}</p>
       </div>
       <div className="min-w-0">
@@ -725,7 +738,8 @@ function PublicAgenda() {
       const key = scheduleDayInRange(event, from, appliedTo);
       (groups[key] ??= []).push(event);
       return groups;
-    }, {})).sort(([a], [b]) => a.localeCompare(b)),
+    }, {})).sort(([a], [b]) => a.localeCompare(b))
+      .map(([day, items]): [string, EventItem[]] => [day, items.sort((a, b) => compareEventsForDay(day, a, b))]),
     [filtered, appliedFrom, appliedTo, includePast, today],
   );
 
@@ -940,7 +954,7 @@ function PublicAgenda() {
                   <div id={`${id}-events`} aria-labelledby={`${id}-toggle`} hidden={!expanded}>
                     {expanded ? (
                       <div className="space-y-2 border-t border-[#efe4d6] bg-[#fffcf7] p-2 sm:p-3">
-                        {items.map((event) => <EventRow key={event.id} event={event} onSelect={setSelected} />)}
+                        {items.map((event) => <EventRow key={event.id} event={event} day={key} onSelect={setSelected} />)}
                       </div>
                     ) : null}
                   </div>
@@ -959,7 +973,7 @@ function PublicAgenda() {
                   <h2 className="flex items-center gap-2 text-lg font-extrabold capitalize"><CalendarDays className="h-5 w-5 text-amber-400" />{new Date(`${key}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</h2>
                   <div className="h-px flex-1 bg-[#e2d7c8]" />
                 </div>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">{items.map((event) => <EventCard key={event.id} event={event} onSelect={setSelected} />)}</div>
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">{items.map((event) => <EventCard key={event.id} event={event} day={key} onSelect={setSelected} />)}</div>
               </section>
             ))}
           </div>
