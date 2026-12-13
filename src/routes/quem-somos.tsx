@@ -59,16 +59,23 @@ function AboutTrama() {
             <p className="text-xs font-black uppercase tracking-[.2em] text-[#a71900]">De onde a gente veio</p>
             <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
             <p className="mt-4 leading-relaxed">
-              O Trama começou como <strong>Inimigos do Fim</strong>. A ideia era simples: reunir em
-              uma agenda os eventos culturais do Litoral Norte de São Paulo que apareciam
-              espalhados pelas redes. Uma das primeiras fontes era o grupo de WhatsApp do Luis,
-              além dos perfis públicos que já divulgavam a programação da região.
+              O Trama nasceu da percepção de que muita coisa boa acontece no Litoral Norte de São
+              Paulo, mas a programação fica espalhada entre grupos de WhatsApp e redes sociais.
+              Idealizado por Bruna Calisto, o projeto começou com uma agenda pública para reunir
+              essas informações num só lugar. <strong>A agenda é o primeiro fio do Trama, não o projeto inteiro.</strong>
             </p>
             <p className="mt-4 leading-relaxed">
-              Hoje, o Trama é um <strong>projeto sem fins lucrativos</strong> que dá visibilidade à cultura
-              do Litoral Norte, com atenção especial à cultura popular, aos coletivos e à produção
-              independente. A ideia é que mais gente descubra o que acontece por aqui e encontre
-              caminhos para participar.
+              Hoje, o Trama é um projeto independente e sem fins lucrativos que dá visibilidade à
+              cultura do Litoral Norte, com atenção especial à cultura popular, aos coletivos e à
+              produção independente. A ideia é que mais gente descubra o que acontece por aqui e
+              encontre caminhos para participar.
+            </p>
+            <p className="mt-4 leading-relaxed">
+              Nos próximos passos, queremos construir uma <strong>roda virtual da cultura</strong>:
+              um espaço para artistas e coletivos mostrarem seus trabalhos, para oportunidades
+              circularem e para quem cria encontrar quem quer participar, colaborar ou contratar.
+              Se a agenda ajuda a descobrir o próximo encontro, a comunidade que estamos preparando
+              quer ajudar a criar os próximos.
             </p>
           </div>
           <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
