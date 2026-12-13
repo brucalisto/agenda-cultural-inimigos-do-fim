@@ -75,7 +75,7 @@ export function buildPublicAgendaEvents(
       const extracted = row.extracted_data && typeof row.extracted_data === "object" && !Array.isArray(row.extracted_data)
         ? row.extracted_data as Record<string, unknown> : null;
       const displayStart = publicEventDate ? eventDateKey(publicEventDate) : "";
-      const editionStart = extracted?.edition_start_date;
+      const editionStart = row.edition_start_date ?? extracted?.edition_start_date;
       const start = displayStart && validEventDay(editionStart) && editionStart <= displayStart
         ? editionStart : displayStart;
       const rawEndValue = row.event_ends_at ?? extracted?.ends_at;
@@ -100,7 +100,7 @@ export function buildPublicAgendaEvents(
         event_end_date: endDay,
         event_ends_at: endsAt,
         program_dates: programDates.length ? programDates : null,
-        program_start_times: programStartTimes(extracted, programDates.length ? programDates : [start]),
+        program_start_times: programStartTimes({ ...extracted, program_start_times: row.program_start_times ?? extracted?.program_start_times }, programDates.length ? programDates : [start]),
         source_url: typeof row.source_url === "string" ? row.source_url : null,
         location: typeof row.location === "string" ? row.location : null,
         keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : null,
