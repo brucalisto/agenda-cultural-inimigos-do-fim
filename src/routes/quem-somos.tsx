@@ -65,19 +65,22 @@ function AboutTrama() {
               essas informações num só lugar. <strong>A agenda é o primeiro fio do Trama, não o projeto inteiro.</strong>
             </p>
             <p className="mt-4 leading-relaxed">
-              Hoje, o Trama é um projeto independente e sem fins lucrativos que dá visibilidade à
+              Hoje, o Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
               cultura do Litoral Norte, com atenção especial à cultura popular, aos coletivos e à
               produção independente. A ideia é que mais gente descubra o que acontece por aqui e
               encontre caminhos para participar.
             </p>
             <p className="mt-4 leading-relaxed">
-              A agenda é só o começo. O próximo passo do Trama é criar uma comunidade online onde
+              <strong>A agenda é só o começo.</strong> O próximo passo do Trama é criar uma comunidade online onde
               artistas e coletivos possam divulgar seus trabalhos, encontrar parceiros e compartilhar
               oportunidades. Quem quer participar de um projeto, apoiar uma iniciativa ou contratar
               um trabalho artístico também vai ter um lugar pra encontrar e conhecer quem faz cultura
               no Litoral Norte.
             </p>
           </div>
+          <p className="mb-11 border-t border-[#e0d3bf] pt-8 text-center font-serif text-3xl font-bold text-[#a71900] sm:text-4xl">
+            <strong>O futuro é coletivo.</strong>
+          </p>
           <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {pilares.map(({ title, text }, index) => (
@@ -108,9 +111,6 @@ function AboutTrama() {
             </Link>
             )}
           </div>
-          <p className="mt-12 border-t border-[#e0d3bf] pt-8 text-center font-serif text-3xl font-bold text-[#a71900] sm:text-4xl">
-            O futuro é coletivo.
-          </p>
         </section>
       </main>
       <EcosystemFooter />
