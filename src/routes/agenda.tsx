@@ -1,5 +1,5 @@
 import { AgendaLaunchHeader } from "@/components/community/AgendaLaunchHeader";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./agenda-map.css";
 import mapBoundaries from "@/lib/trama-map-boundaries.json";
@@ -53,7 +53,23 @@ import {
 
 import { eventPriceFilterKind, formatEventPrice } from "@/lib/event-price";
 
-export const Route = createFileRoute("/agenda")({ head: () => ({ meta: [{ title: "Agenda Cultural | Trama" }], links: [{ rel: "stylesheet", href: "/leaflet/leaflet.css" }] }), component: PublicAgenda });
+export const publicAgendaHead = () => ({
+  meta: [{ title: "Agenda Cultural | Trama" }],
+  links: [{ rel: "stylesheet", href: "/leaflet/leaflet.css" }],
+});
+
+export const Route = createFileRoute("/agenda")({
+  beforeLoad: ({ location }) => {
+    if (import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1") {
+      throw redirect({
+        href: `/${location.searchStr}${location.hash ? `#${location.hash}` : ""}`,
+        replace: true,
+      });
+    }
+  },
+  head: publicAgendaHead,
+  component: PublicAgenda,
+});
 
 type EventItem = {
   id: string;
@@ -624,7 +640,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
   );
 }
 
-function PublicAgenda() {
+export function PublicAgenda() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [filtersReady, setFiltersReady] = useState(false);
   const [selected, setSelected] = useState<EventItem | null>(null);

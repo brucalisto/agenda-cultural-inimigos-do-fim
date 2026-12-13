@@ -62,7 +62,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const agendaReadOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
-  const showAgendaCtas = pathname === "/agenda" && !agendaReadOnly;
+  const agendaPath = import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1" ? "/" : "/agenda";
+  const showAgendaCtas = pathname === agendaPath && !agendaReadOnly;
 
   return (
     <QueryClientProvider client={queryClient}>

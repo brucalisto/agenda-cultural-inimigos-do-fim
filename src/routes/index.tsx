@@ -28,8 +28,13 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
+import { PublicAgenda, publicAgendaHead } from "./agenda";
+
+const publicSite = import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1";
+
 export const Route = createFileRoute("/")({
-  component: Dashboard,
+  head: publicSite ? publicAgendaHead : undefined,
+  component: publicSite ? PublicAgenda : Dashboard,
 });
 
 const statDefinitions = [
