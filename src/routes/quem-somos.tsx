@@ -71,11 +71,11 @@ function AboutTrama() {
               encontre caminhos para participar.
             </p>
             <p className="mt-4 leading-relaxed">
-              Nos próximos passos, queremos construir uma <strong>roda virtual da cultura</strong>:
-              um espaço para artistas e coletivos mostrarem seus trabalhos, para oportunidades
-              circularem e para quem cria encontrar quem quer participar, colaborar ou contratar.
-              Se a agenda ajuda a descobrir o próximo encontro, a comunidade que estamos preparando
-              quer ajudar a criar os próximos.
+              A agenda é só o começo. O próximo passo do Trama é criar uma comunidade online onde
+              artistas e coletivos possam divulgar seus trabalhos, encontrar parceiros e compartilhar
+              oportunidades. Quem quer participar de um projeto, apoiar uma iniciativa ou contratar
+              um trabalho artístico também vai ter um lugar pra encontrar e conhecer quem faz cultura
+              no Litoral Norte.
             </p>
           </div>
           <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
@@ -108,6 +108,9 @@ function AboutTrama() {
             </Link>
             )}
           </div>
+          <p className="mt-12 border-t border-[#e0d3bf] pt-8 text-center font-serif text-3xl font-bold text-[#a71900] sm:text-4xl">
+            O futuro é coletivo.
+          </p>
         </section>
       </main>
       <EcosystemFooter />
