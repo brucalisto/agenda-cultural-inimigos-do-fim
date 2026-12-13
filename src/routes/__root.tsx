@@ -66,12 +66,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1" ? (
+      {import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1" && !agendaReadOnly ? (
         <p
           role="note"
           className="bg-[#f2c24f] px-4 py-2 text-center text-sm font-semibold text-[#27241f]"
         >
-          {agendaReadOnly ? "Agenda cultural no ar. Cadastro e demais áreas em preparação." : "Prévia visual sem conexão com o banco. Não use credenciais reais."}
+          Prévia visual sem conexão com o banco. Não use credenciais reais.
         </p>
       ) : null}
       <Outlet />
