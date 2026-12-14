@@ -59,10 +59,10 @@ function AboutTrama() {
             <p className="text-xs font-black uppercase tracking-[.2em] text-[var(--trama-urucum-escuro)]">De onde a gente veio</p>
             <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
             <p className="mt-4 leading-relaxed">
-              O Trama foi inicialmente idealizado e segue ganhando forma em meio a trocas e vivências que transformaram meu jeito de olhar para a cultura do Litoral Norte, entre outras vivências.
+              O Trama foi inicialmente idealizado e <strong>segue ganhando forma em meio a trocas e vivências</strong> que transformaram meu jeito de olhar para a cultura do Litoral Norte, entre outras vivências.
             </p>
             <p className="mt-4 leading-relaxed">
-              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, foi se entrelaçando na convivência com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) vou conectando os pontos e dando forma ao Trama, um projeto independente que carrega um pouco de cada um desses encontros.
+              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, <strong>foi se entrelaçando na convivência</strong> com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) <strong>vou conectando os pontos</strong> e dando forma ao Trama, um projeto independente que <strong>carrega um pouco de cada um desses encontros</strong>.
             </p>
             <p className="mt-4 leading-relaxed">
               Hoje, o Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
@@ -98,6 +98,7 @@ function AboutTrama() {
               linguagens artísticas. Defendemos a democracia e a diversidade. Discordâncias são
               bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
             </p>
+            <p className="mt-4 leading-relaxed"><strong>Vem a fazer parte dessa trama!</strong></p>
             {agendaOnly ? (
               <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[var(--trama-urucum)] px-5 py-3 font-bold text-white hover:bg-[var(--trama-urucum-escuro)] hover:text-white">
                 Conhecer a comunidade
