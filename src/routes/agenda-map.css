@@ -20,7 +20,7 @@
   min-height: 32px;
   border-top: 1px solid #e7d7c5;
   padding: 5px 0;
-  color: #861811;
+  color: var(--trama-urucum-escuro);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -28,4 +28,4 @@
 .trama-map-popup button:hover,
 .trama-map-popup button:focus-visible { text-decoration: underline; }
 
-#mapa-cultural .leaflet-container { background: #d7edf2; }
+#mapa-cultural .leaflet-container { background: var(--trama-azul-nevoa); }

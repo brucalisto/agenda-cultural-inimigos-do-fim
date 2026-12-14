@@ -25,13 +25,13 @@ const pilares = [
 function AboutTrama() {
   const agendaOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
   return (
-    <div className="min-h-screen bg-[#fff7e8] text-[#27241f]">
+    <div className="min-h-screen bg-[var(--trama-areia)] text-[#27241f]">
       {agendaOnly ? <AgendaLaunchHeader /> : <EcosystemHeader />}
       <main>
-        <section className="bg-[#ec2300] text-white">
+        <section className="bg-[var(--trama-urucum)] text-white">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.12fr_.88fr] md:py-20 lg:px-10">
             <div>
-              <p className="w-fit rounded-full bg-[#a71900] px-3 py-1 text-xs font-bold uppercase tracking-[.22em] text-white">
+              <p className="w-fit rounded-full bg-[var(--trama-urucum-escuro)] px-3 py-1 text-xs font-bold uppercase tracking-[.22em] text-white">
                 Quem somos
               </p>
               <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-6xl">
@@ -42,7 +42,7 @@ function AboutTrama() {
                 gente faz em coletivo.
               </p>
             </div>
-            <div className="mx-auto grid aspect-square w-full max-w-[18rem] place-items-center rounded-full bg-[#fbf3ea] p-6 shadow-xl sm:max-w-[21rem]">
+            <div className="mx-auto grid aspect-square w-full max-w-[18rem] place-items-center rounded-full bg-[var(--trama-areia)] p-6 shadow-xl sm:max-w-[21rem]">
               <img
                 src="/trama-logo-hero-transparente.webp"
                 width={480}
@@ -56,7 +56,7 @@ function AboutTrama() {
         </section>
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
           <div className="mb-11 max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[.2em] text-[#a71900]">De onde a gente veio</p>
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[var(--trama-urucum-escuro)]">De onde a gente veio</p>
             <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
             <p className="mt-4 leading-relaxed">
               O Trama nasceu da percepção de que muita coisa boa acontece no Litoral Norte de São
@@ -78,14 +78,14 @@ function AboutTrama() {
               no Litoral Norte.
             </p>
           </div>
-          <p className="mb-11 border-t border-[#e0d3bf] pt-8 text-center font-serif text-3xl font-bold text-[#a71900] sm:text-4xl">
+          <p className="mb-11 border-t border-[#e0d3bf] pt-8 text-center font-serif text-3xl font-bold text-[var(--trama-urucum-escuro)] sm:text-4xl">
             <strong>O futuro é coletivo.</strong>
           </p>
           <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {pilares.map(({ title, text }, index) => (
               <article key={title} className="rounded-2xl border border-[#e0d3bf] bg-white p-6">
-                <p className="text-sm font-bold text-[#a71900]">0{index + 1}</p>
+                <p className="text-sm font-bold text-[var(--trama-urucum-escuro)]">0{index + 1}</p>
                 <h3 className="mt-2 font-serif text-2xl font-bold">{title}</h3>
                 <p className="mt-3 leading-relaxed">{text}</p>
               </article>
@@ -99,13 +99,13 @@ function AboutTrama() {
               bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
             </p>
             {agendaOnly ? (
-              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[#e42100] px-5 py-3 font-bold text-white hover:bg-[#a71900] hover:text-white">
+              <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[var(--trama-urucum)] px-5 py-3 font-bold text-white hover:bg-[var(--trama-urucum-escuro)] hover:text-white">
                 Conhecer a comunidade
               </CommunityLaunchButton>
             ) : (
             <Link
               to="/community"
-              className="mt-6 inline-flex rounded-xl bg-[#e42100] px-5 py-3 font-bold text-white hover:bg-[#a71900] hover:text-white"
+              className="mt-6 inline-flex rounded-xl bg-[var(--trama-urucum)] px-5 py-3 font-bold text-white hover:bg-[var(--trama-urucum-escuro)] hover:text-white"
             >
               Conhecer a comunidade
             </Link>

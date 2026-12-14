@@ -146,3 +146,15 @@
 #lovable-badge {
   display: none !important;
 }
+
+/* Paleta editorial: ver assets/identidade-visual/README.md. */
+:root {
+  --trama-azul: #0066B3;
+  --trama-verde: #0B4D2E;
+  --trama-urucum: #C1272D;
+  --trama-ouro: #F5A800;
+  --trama-areia: #F3E3C3;
+  --trama-azul-nevoa: #E8F3FB;
+  --trama-areia-clara: #FBF4E7;
+  --trama-urucum-escuro: #8A2024;
+}

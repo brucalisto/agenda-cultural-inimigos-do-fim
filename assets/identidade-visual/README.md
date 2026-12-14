@@ -13,19 +13,21 @@ O Trama é a agenda cultural do Litoral Norte de São Paulo. A marca é formada 
 | [Favicon · PNG](./trama-favicon.png) | Ícone da aba do navegador. A cópia publicada está em [public](../../public/trama-icon-ec2300.png). |
 | [Banner de abertura da agenda · WebP](../../public/trama-agenda-banner.webp) | Arte de abertura aprovada. Preservar o enquadramento; não é a marca isolada. |
 
-## Cores
+## Paleta da plataforma e do Instagram
 
 | Cor | HEX | Uso |
 | --- | --- | --- |
-| Vermelho urucum | `#EC2300` | Vermelho oficial do símbolo e cor principal de destaque. |
-| Amarelo-ouro | `#E79E20` | Referência do amarelo original do símbolo; calor e contraste. |
-| Verde-petróleo | `#0B524F` | Referência do verde original do símbolo; equilíbrio e ligação com o território. |
-| Creme | `#FBF3EA` | Referência do fundo claro original. A versão transparente não tem fundo. |
-| Vermelho escuro | `#A71900` | Variante funcional do site para textos pequenos e interação; não substitui o vermelho no símbolo. |
+| Vermelho urucum | #C1272D | Ações principais e áreas já vermelhas do site; texto branco. |
+| Amarelo dourado | #F5A800 | Destaque, etiquetas e faixas; texto escuro. |
+| Azul praia | #0066B3 | Mapa, litoral e ações secundárias. |
+| Verde profundo | #0B4D2E | Natureza e território. |
+| Areia/creme | #F3E3C3 | Respiro, fundos e superfícies; texto escuro. |
 
-Amarelo, verde e creme foram amostrados da arte aprovada: o PNG preserva as nuances originais. O vermelho oficial é o valor exato nos preenchimentos principais. Para leitura, use texto escuro sobre blocos no vermelho oficial e a variante escura para textos pequenos sobre fundo claro.
+Para fundos suaves, use areia clara #FBF4E7 ou azul névoa #E8F3FB. O urucum escuro #8A2024 serve para hover e textos sobre fundos claros. Os arquivos aprovados do símbolo, do favicon e do banner são preservados.
 
-## Como aplicar
-- Preserve as proporções, o espaço ao redor do símbolo e as três cores. Não estique, gire, acrescente contorno ou altere o entrelaçamento.
-- Use o PNG transparente em gravações, cartelas e artes com fundo próprio. Se o fundo competir com o símbolo, prefira a versão com fundo creme.
-- Nas próximas peças, guarde nesta pasta só as versões aprovadas e atualize este índice com o formato e o uso de cada arquivo. Separe propostas e versões de trabalho dos arquivos da marca.
+## Ritmo da grade
+
+- Alterne capas de foto com pouco texto, capas tipográficas para serviço e peças híbridas. Evite enfileirar capas só de texto ou da mesma cor dominante.
+- Use azul para litoral e descoberta, verde para natureza, vermelho para cultura e encontros, dourado para chamadas e creme para respiro. Não é necessário usar as cinco cores em cada peça.
+- Fios e pequenas gravuras do próprio território funcionam como assinatura. Use a referência para contraste e ritmo, sem copiar ilustrações ou engessar a grade.
+- Nos Reels, preserve espaço superior e lateral para texto e confira o recorte da miniatura.

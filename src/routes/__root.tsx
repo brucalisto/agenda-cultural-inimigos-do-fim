@@ -30,7 +30,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:title", content: "Trama" },
       { property: "og:site_name", content: "Trama" },
-      { name: "theme-color", content: "#20483d" },
+      { name: "theme-color", content: "var(--trama-verde)" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -70,7 +70,7 @@ function RootComponent() {
       {import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1" && !agendaReadOnly ? (
         <p
           role="note"
-          className="bg-[#f2c24f] px-4 py-2 text-center text-sm font-semibold text-[#27241f]"
+          className="bg-[var(--trama-ouro)] px-4 py-2 text-center text-sm font-semibold text-[#27241f]"
         >
           Prévia visual sem conexão com o banco. Não use credenciais reais.
         </p>
@@ -82,7 +82,7 @@ function RootComponent() {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="grid h-[52px] w-[52px] place-items-center rounded-full border border-[#ec2300]/20 bg-[#fff7e8] text-[#a71900] shadow-xl transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ec2300] focus-visible:ring-offset-2"
+                className="grid h-[52px] w-[52px] place-items-center rounded-full border border-[var(--trama-urucum)]/20 bg-[var(--trama-areia)] text-[var(--trama-urucum-escuro)] shadow-xl transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--trama-urucum)] focus-visible:ring-offset-2"
                 aria-label="Conhecer a Comunidade Trama"
               >
                 <Sparkles className="h-6 w-6" />
@@ -96,10 +96,10 @@ function RootComponent() {
             >
               <Link
                 to="/community"
-                className="flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-2xl border border-[#ec2300]/20 bg-[#fff7e8] px-4 py-3 text-[#5b291d] shadow-2xl transition hover:-translate-y-0.5"
+                className="flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-2xl border border-[var(--trama-urucum)]/20 bg-[var(--trama-areia)] px-4 py-3 text-[#5b291d] shadow-2xl transition hover:-translate-y-0.5"
                 aria-label="Conhecer a Comunidade Trama"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f1e4d1] text-[#a71900]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f1e4d1] text-[var(--trama-urucum-escuro)]">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <span>
