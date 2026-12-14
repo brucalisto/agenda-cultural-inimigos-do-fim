@@ -159,7 +159,7 @@ function info(code: string | null) {
 }
 
 function login(url: URL, error = false) {
-  return page("Entrar no painel", `<p>Acesso reservado à administração do Trama. Não há cadastro público.</p>
+  return page("Entrar no painel", `<p>Acesso reservado à administração da Trama. Não há cadastro público.</p>
 <div id="invite-status" class="notice" role="status" hidden></div>
 ${info(error ? "negado" : url.searchParams.get("status"))}
 <form id="login" method="post" action="/admin/sessao"><label>E-mail<input name="email" type="email" required autocomplete="username" maxlength="254"></label><label>Senha<input name="password" type="password" required autocomplete="current-password" maxlength="128"></label><button>Entrar</button></form>
@@ -409,7 +409,7 @@ function dashboard(rows: EventRow[], status: string | null, filter: string | nul
   const chosen = filter === "publicados" || filter === "privados" ? filter : "todos";
   const tab = (value: string, title: string, count?: number) => `<a href="/admin${value === "todos" ? "" : "?fila=" + value}"${chosen === value ? ' aria-current="page"' : ""}>${title}${count === undefined ? "" : " (" + count + ")"}</a>`;
   const list = (title: string, description: string, events: EventRow[]) => `<section class="event-list"><h2>${title}</h2><p>${description}</p>${events.length ? events.map(rowTitle).join("") : "<p>Nenhum evento nesta lista.</p>"}</section>`;
-  return page("Painel do Trama", `<div class="bar"><p>Edite a programação e controle quais eventos aparecem na agenda pública.</p><div><a href="/admin/alterar-senha">Alterar senha</a><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form></div></div>${info(status)}
+  return page("Painel da Trama", `<div class="bar"><p>Edite a programação e controle quais eventos aparecem na agenda pública.</p><div><a href="/admin/alterar-senha">Alterar senha</a><form method="post" action="/admin/sair"><button class="secondary">Sair</button></form></div></div>${info(status)}
 <nav class="queue-tabs" aria-label="Filtrar eventos">${tab("todos", "Todos")}${tab("publicados", "Publicados a conferir", pendingPublic.length)}${tab("privados", "Fila privada", pendingPrivate.length)}</nav>
 ${chosen !== "privados" ? list("Publicados a conferir", "Já aparecem na agenda. Complete o horário ou a informação da entrada, quando souber.", pendingPublic) : ""}
 ${chosen !== "publicados" ? list("Fila privada", "Ainda fora da agenda: falta nome, data ou local.", pendingPrivate) : ""}
