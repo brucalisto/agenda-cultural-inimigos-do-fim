@@ -59,7 +59,10 @@ function AboutTrama() {
             <p className="text-xs font-black uppercase tracking-[.2em] text-[var(--trama-urucum-escuro)]">De onde a gente veio</p>
             <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
             <p className="mt-4 leading-relaxed">
-              O Trama foi idealizado por Bruna Calisto a partir das trocas e vivências que mudaram seu jeito de olhar para a cultura do Litoral Norte. Uma das primeiras conversas nasceu num grupo de WhatsApp criado para combinar encontros entre amigos. De quem reuniu aquela turma veio o convite para pensar em como fazer as descobertas que circulavam ali chegarem a mais gente. A convivência com artistas, coletivos e comunidades da região ampliou essa ideia e mostrou quantas iniciativas ainda passam despercebidas. Foi a partir dessas experiências que Bruna deu forma ao Trama, um projeto independente que carrega um pouco de cada um desses encontros.
+              O Trama nasceu da percepção de que muita coisa boa acontece no Litoral Norte de São
+              Paulo, mas a programação fica espalhada entre grupos de WhatsApp e redes sociais.
+              Idealizado por Bruna Calisto, o projeto começou com uma agenda pública para reunir
+              essas informações num só lugar. <strong>A agenda é o primeiro fio do Trama, não o projeto inteiro.</strong>
             </p>
             <p className="mt-4 leading-relaxed">
               Hoje, o Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
