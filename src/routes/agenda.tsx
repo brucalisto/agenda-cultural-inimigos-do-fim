@@ -845,7 +845,6 @@ export function PublicAgenda() {
       <section id="buscar-eventos" className="scroll-mt-24 border-b border-[#dfd0bb] bg-white px-4 py-8 sm:px-6 sm:py-10">
         <div className="mx-auto max-w-7xl space-y-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.2em] text-[var(--trama-urucum-escuro)]">Encontre seu próximo rolê</p>
             <h2 className="mt-1 font-serif text-3xl font-black sm:text-4xl">Buscar eventos</h2>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_.8fr_.8fr_.8fr]">
