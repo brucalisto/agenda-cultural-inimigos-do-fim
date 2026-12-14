@@ -38,7 +38,7 @@ function AboutTrama() {
                 Tecendo histórias
               </h1>
               <p className="mt-5 max-w-xl text-xl font-bold leading-relaxed">
-                Trama é um tecido cultural. São linhas que se conectam, é a comunidade que resiste e a história que a
+                A Trama é um tecido cultural. São linhas que se conectam, é a comunidade que resiste e a história que a
                 gente faz em coletivo.
               </p>
             </div>
@@ -47,7 +47,7 @@ function AboutTrama() {
                 src="/trama-logo-hero-transparente.webp"
                 width={480}
                 height={480}
-                alt="Símbolo do Trama: três figuras entrelaçadas"
+                alt="Símbolo da Trama: três figuras entrelaçadas"
                 fetchPriority="high"
                 className="h-auto w-full"
               />
@@ -57,21 +57,21 @@ function AboutTrama() {
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
           <div className="mb-11 max-w-3xl">
             <p className="text-xs font-black uppercase tracking-[.2em] text-[var(--trama-urucum-escuro)]">De onde a gente veio</p>
-            <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu o Trama</h2>
+            <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu a Trama</h2>
             <p className="mt-4 leading-relaxed">
-              O Trama foi inicialmente idealizado e <strong>segue ganhando forma em meio a trocas e vivências</strong> que transformaram meu jeito de olhar para a cultura do Litoral Norte, entre outras vivências.
+              A Trama foi inicialmente idealizada e <strong>segue ganhando forma em meio a trocas e vivências</strong> que transformaram meu jeito de olhar para a cultura do Litoral Norte, entre outras vivências.
             </p>
             <p className="mt-4 leading-relaxed">
-              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, <strong>foi se entrelaçando na convivência</strong> com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) <strong>vou conectando os pontos</strong> e dando forma ao Trama, um projeto independente que <strong>carrega um pouco de cada um desses encontros</strong>.
+              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, <strong>foi se entrelaçando na convivência</strong> com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) <strong>vou conectando os pontos</strong> e dando forma à Trama, um projeto independente que <strong>carrega um pouco de cada um desses encontros</strong>.
             </p>
             <p className="mt-4 leading-relaxed">
-              Hoje, o Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
+              Hoje, a Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
               cultura do Litoral Norte, com atenção especial à cultura popular, aos coletivos e à
               produção independente. A ideia é que mais gente descubra o que acontece por aqui e
               encontre caminhos para participar.
             </p>
             <p className="mt-4 leading-relaxed">
-              <strong>A agenda é só o começo.</strong> O próximo passo do Trama é criar uma comunidade online onde
+              <strong>A agenda é só o começo.</strong> O próximo passo da Trama é criar uma comunidade online onde
               artistas e coletivos possam divulgar seus trabalhos, encontrar parceiros e compartilhar
               oportunidades. Quem quer participar de um projeto, apoiar uma iniciativa ou contratar
               um trabalho artístico também vai ter um lugar pra encontrar e conhecer quem faz cultura
