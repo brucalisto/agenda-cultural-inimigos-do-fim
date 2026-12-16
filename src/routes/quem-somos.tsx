@@ -78,9 +78,6 @@ function AboutTrama() {
               no Litoral Norte.
             </p>
           </div>
-          <p className="mb-11 border-t border-[#e0d3bf] pt-8 text-center font-serif text-3xl font-bold text-[var(--trama-urucum-escuro)] sm:text-4xl">
-            <strong>O futuro é coletivo.</strong>
-          </p>
           <h2 className="font-serif text-3xl font-bold">Três sentidos. Um lugar de encontro.</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {pilares.map(({ title, text }, index) => (
