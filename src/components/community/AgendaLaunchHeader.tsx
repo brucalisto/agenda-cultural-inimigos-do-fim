@@ -68,7 +68,6 @@ export function AgendaLaunchHeader() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const agendaPath = import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1" ? "/" : "/agenda";
   const isAgenda = pathname === agendaPath;
-  const isOpportunities = pathname === "/oportunidades";
   const isAbout = pathname === "/quem-somos";
   const navLink = "inline-flex min-h-11 items-center rounded-md px-2 text-[var(--trama-urucum-escuro)] hover:underline sm:px-3";
   const activeLink = "inline-flex min-h-11 items-center rounded-md bg-[var(--trama-urucum)] px-2 text-white sm:px-3";
@@ -81,7 +80,6 @@ export function AgendaLaunchHeader() {
         </Link>
         <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-x-0.5 text-sm font-bold sm:gap-x-3">
           <Link to={agendaPath} aria-current={isAgenda ? "page" : undefined} className={isAgenda ? activeLink : navLink}>Agenda</Link>
-          <Link to="/oportunidades" aria-current={isOpportunities ? "page" : undefined} className={isOpportunities ? activeLink : navLink}>Oportunidades</Link>
           <CommunityLaunchButton className={navLink} openFromAddress={isAgenda}>Comunidade</CommunityLaunchButton>
           <Link to="/quem-somos" aria-current={isAbout ? "page" : undefined} className={isAbout ? activeLink : navLink}>Quem somos</Link>
         </nav>
