@@ -2,6 +2,7 @@ import { eventDateKey, validEventDay } from "@/lib/event-datetime";
 import { eventPriceFilterKind, formatEventPrice } from "@/lib/event-price";
 import { expandPublishedRecurringRows } from "@/lib/recurrence.server";
 import { isPublishedReviewStatus } from "@/lib/workflow-status";
+import { enrichPublicEventLocations } from "./public-event-locations";
 
 export type PublicEventSourceRow = Record<string, unknown> & {
   id?: unknown;
@@ -109,7 +110,7 @@ export function buildPublicAgendaEvents(
       };
     });
 
-  return expandPublishedRecurringRows(publishedRows, options).map(({ extracted_data: _privateMetadata, ...row }) =>
+  return expandPublishedRecurringRows(enrichPublicEventLocations(publishedRows), options).map(({ extracted_data: _privateMetadata, ...row }) =>
     row.recurrence_date ? { ...row, event_end_date: null, event_ends_at: null, program_dates: null, program_start_times: null } : row,
   );
 }
