@@ -10,6 +10,17 @@ function normalize(value: unknown) {
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "";
 }
 
+// Venue IDs are tied to street and number so an address change never keeps an old pin.
+const verifiedPlaces = new Map<string, Coordinates>([
+  // https://tocaonde.com.br/venues/1019244-buteco-do-porto-caraguatatuba
+  ["caraguatatuba:buteco-do-porto", { latitude: -23.6803455, longitude: -45.4327318 }],
+  // https://tocaonde.com.br/venues/1035624-casa-caicara-s-caraguatatuba-caraguatatuba
+  ["caraguatatuba:casa-caicaras", { latitude: -23.6190546, longitude: -45.4097808 }],
+  // Endereço oficial: https://linktr.ee/mucunaubatuba
+  // Ponto: https://tocaonde.com.br/venues/1015028-mucuna-ubatuba
+  ["ubatuba:mucuna", { latitude: -23.4315848, longitude: -45.0667305 }],
+]);
+
 function locationKey(row: PlaceRow) {
   const city = normalize(row.city).replace(/ sp$/, "");
   const address = normalize(row.location);
@@ -21,6 +32,13 @@ function locationKey(row: PlaceRow) {
       address.includes("arthur da costa filho")) return city + ":praca-do-artesao";
   if (city === "sao sebastiao" && address.includes("altino arantes 174") &&
       /\b(casa da cultura|casinha do papai noel no cit)\b/.test(address)) return city + ":rua-da-praia-174";
+
+  if (city === "caraguatatuba" && address.includes("buteco do porto") &&
+      /\bcasemiro jose marques de abreu 58\b/.test(address)) return city + ":buteco-do-porto";
+  if (city === "caraguatatuba" && address.includes("caicara s") &&
+      /\bfrei pacifico wagner 498\b/.test(address)) return city + ":casa-caicaras";
+  if (city === "ubatuba" && /\bmucuna\b/.test(address) &&
+      /\bcuaquira 503\b/.test(address)) return city + ":mucuna";
 
   // Do not generalize from a city or neighborhood alone. Require a numbered
   // address or a named venue qualified by distinct address components.
@@ -39,7 +57,7 @@ function getCoordinates(row: PlaceRow): Coordinates | null {
 }
 
 export function enrichPublicEventLocations<T extends PlaceRow>(rows: T[]): T[] {
-  const places = new Map<string, Coordinates | null>();
+  const places = new Map<string, Coordinates | null>(verifiedPlaces);
   for (const row of rows) {
     const key = locationKey(row);
     const point = getCoordinates(row);
