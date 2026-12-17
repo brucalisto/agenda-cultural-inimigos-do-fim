@@ -81,6 +81,7 @@ type EventItem = {
   event_end_date?: string | null;
   event_ends_at?: string | null;
   program_dates?: string[] | null;
+  map_locations_by_date?: Record<string, { location: string; latitude: number; longitude: number }> | null;
   program_start_times?: Record<string, string> | null;
   location: string | null;
   city: string | null;
@@ -795,6 +796,10 @@ export function PublicAgenda() {
     : !includePast && !appliedFrom && !appliedTo ? today : null;
   const mapEvents = useMemo(() =>
     mapDay ? filtered.filter((event) => scheduleDayInRange(event, mapDay, mapDay))
+      .map((event) => {
+        const point = event.map_locations_by_date?.[mapDay];
+        return point ? { ...event, ...point } : event;
+      })
       .sort((a, b) => compareEventsForDay(mapDay, a, b)) : filtered,
     [filtered, mapDay],
   );
