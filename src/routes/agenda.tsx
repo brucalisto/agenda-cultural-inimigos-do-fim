@@ -442,7 +442,7 @@ function MonthCalendar({
   );
 }
 
-function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event: EventItem) => void }) {
+function EventsMap({ events, day, onSelect }: { events: EventItem[]; day: string | null; onSelect: (event: EventItem) => void }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<{ map: MapInstance; leaflet: MapApi; markers: MapGroup } | null>(null);
   const lastPositions = useRef("");
@@ -455,6 +455,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
   const [touchDevice, setTouchDevice] = useState(false);
   const [touchActive, setTouchActive] = useState(false);
   const mapped = useMemo(() => events.filter((event) => Number.isFinite(event.latitude) && Number.isFinite(event.longitude) && Math.abs(event.latitude!) <= 90 && Math.abs(event.longitude!) <= 180), [events]);
+  const unmapped = useMemo(() => events.filter((event) => !mapped.includes(event)), [events, mapped]);
   const places = useMemo(() => {
     const groups = new Map<string, EventItem[]>();
     for (const event of mapped) {
@@ -579,7 +580,8 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
       for (const event of group) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = `${event.title || "Evento cultural"} · ${formatEventSchedule(event)}`;
+        const schedule = day ? eventTimeForDay(event, day) ?? "Horário não informado" : formatEventSchedule(event);
+        button.textContent = `${event.title || "Evento cultural"} · ${schedule} · ${priceLabel(event)}`;
         button.addEventListener("click", () => onSelect(event));
         popup.append(button);
       }
@@ -591,7 +593,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
       lastPositions.current = positions;
       if (layers.length) map.fitBounds(leaflet.featureGroup(layers).getBounds(), { padding: [42, 52], maxZoom: 14, animate: false });
     }
-  }, [ready, places, onSelect]);
+  }, [ready, places, day, onSelect]);
 
   const locate = () => {
     setLocationNotice("");
@@ -618,7 +620,7 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
           <div>
             <p className="text-xs font-black uppercase tracking-[.2em] text-[var(--trama-verde)]">O litoral em movimento</p>
             <h2 className="mt-1 font-serif text-3xl font-black sm:text-4xl">Mapa cultural</h2>
-            <p role="status" className="mt-2 text-sm text-[#55493c]">{mapped.length} de {events.length} eventos com ponto confirmado · {places.length} {places.length === 1 ? "local" : "locais"} no mapa.</p>
+            <p role="status" className="mt-2 text-sm text-[#55493c]">{day ? `${formatEventDate(day)} · ` : ""}{mapped.length} de {events.length} eventos com ponto confirmado · {places.length} {places.length === 1 ? "local" : "locais"} no mapa.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {touchDevice && ready ? <Button variant="outline" onClick={toggleTouch} aria-pressed={touchActive} className="rounded-full border-[var(--trama-urucum)] bg-white text-[var(--trama-urucum-escuro)] hover:bg-[#fff3df]">{touchActive ? "Voltar a rolar a página" : "Mover o mapa"}</Button> : null}
@@ -635,6 +637,21 @@ function EventsMap({ events, onSelect }: { events: EventItem[]; onSelect: (event
             <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" className="inline-block font-semibold text-[var(--trama-urucum-escuro)] underline underline-offset-2">Sugerir correção no mapa</a>
           </div>
         </div>
+        {unmapped.length > 0 ? (
+          <details className="mt-4 rounded-xl border border-[#d7b891] bg-white px-4 py-3">
+            <summary className="cursor-pointer font-bold text-[#55493c]">Ver {unmapped.length} {unmapped.length === 1 ? "evento sem ponto confirmado" : "eventos sem ponto confirmado"}</summary>
+            <ul className="mt-3 space-y-3">
+              {unmapped.map((event) => (
+                <li key={event.id}>
+                  <button type="button" onClick={() => onSelect(event)} className="text-left font-semibold text-[var(--trama-urucum-escuro)] underline underline-offset-2">
+                    {event.title || "Evento cultural"}
+                  </button>
+                  <p className="text-sm text-[#55493c]">{eventLocationLabel(event)}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </div>
     </section>
   );
@@ -772,6 +789,15 @@ export function PublicAgenda() {
       .filter((event) => event.is_featured && (!event.featured_starts_at || event.featured_starts_at <= now) && (!event.featured_ends_at || event.featured_ends_at >= now))
       .sort((a, b) => b.featured_priority - a.featured_priority);
   }, [filtered]);
+
+  const mapDay = appliedFrom && appliedFrom === appliedTo
+    ? appliedFrom
+    : !includePast && !appliedFrom && !appliedTo ? today : null;
+  const mapEvents = useMemo(() =>
+    mapDay ? filtered.filter((event) => scheduleDayInRange(event, mapDay, mapDay))
+      .sort((a, b) => compareEventsForDay(mapDay, a, b)) : filtered,
+    [filtered, mapDay],
+  );
 
   const hasFilters = Boolean(query || city !== "all" || category !== "all" || price !== "all" || appliedFrom || appliedTo || includePast);
 
@@ -1011,7 +1037,7 @@ export function PublicAgenda() {
         ) : null}
       </section>
 
-      <EventsMap events={filtered} onSelect={setSelected} />
+      <EventsMap events={mapEvents} day={mapDay} onSelect={setSelected} />
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-h-[88vh] overflow-y-auto border-[#ddcfbd] bg-[#fffdf8] text-[#292620] sm:max-w-2xl">
