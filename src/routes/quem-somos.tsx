@@ -87,7 +87,7 @@ function AboutTrama() {
               linguagens artísticas. Defendemos a democracia e a diversidade. Discordâncias são
               bem-vindas quando respeitam as pessoas e a finalidade de cada espaço.
             </p>
-            <p className="mt-4 leading-relaxed"><strong>Vem a fazer parte dessa trama!</strong></p>
+            <p className="mt-4 leading-relaxed"><strong>Venha fazer parte dessa trama!</strong></p>
             {agendaOnly ? (
               <CommunityLaunchButton className="mt-6 inline-flex rounded-xl bg-[var(--trama-urucum)] px-5 py-3 font-bold text-white hover:bg-[var(--trama-urucum-escuro)] hover:text-white">
                 Conhecer a comunidade
