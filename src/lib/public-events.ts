@@ -39,6 +39,22 @@ function programStartTimes(extracted: Record<string, unknown> | null, days: stri
   return Object.keys(times).length ? times : null;
 }
 
+function programMapLocations(extracted: Record<string, unknown> | null, days: string[]) {
+  const raw = extracted?.map_locations_by_date;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const result: Record<string, { location: string; latitude: number; longitude: number }> = {};
+  for (const [day, place] of Object.entries(raw)) {
+    if (!days.includes(day) || !place || typeof place !== "object" || Array.isArray(place)) continue;
+    const { latitude, longitude, location } = place;
+    if (typeof location !== "string" || !location.trim() ||
+        typeof latitude !== "number" || typeof longitude !== "number" ||
+        !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        latitude < -24.2 || latitude > -23 || longitude < -46 || longitude > -44.5) continue;
+    result[day] = { location: location.trim(), latitude, longitude };
+  }
+  return Object.keys(result).length ? result : null;
+}
+
 function timeWasInformed(row: PublicEventSourceRow) {
   if (typeof row.time_was_informed === "boolean") return row.time_was_informed;
   const extracted =
@@ -101,6 +117,7 @@ export function buildPublicAgendaEvents(
         event_end_date: endDay,
         event_ends_at: endsAt,
         program_dates: programDates.length ? programDates : null,
+        map_locations_by_date: programMapLocations(extracted, programDates.length ? programDates : [start]),
         program_start_times: programStartTimes({ ...extracted, program_start_times: row.program_start_times ?? extracted?.program_start_times }, programDates.length ? programDates : [start]),
         source_url: typeof row.source_url === "string" ? row.source_url : null,
         location: typeof row.location === "string" ? row.location : null,
