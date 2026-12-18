@@ -223,6 +223,89 @@ function ViewSelector({ view, onView }: { view: ViewMode; onView: (view: ViewMod
   );
 }
 
+// Editorial highlights for these editions only. Individual days keep the same event ID.
+const editionHighlights: Record<string, { label: string; byDay: Record<string, string[]>; showLineup?: boolean }> = {
+  "79fe4154-29a7-4467-80c8-8003167f41a2": {
+    // https://www.turismosaosebastiao.com.br/item/natal-iluminado
+    label: "Natal Iluminado",
+    byDay: {
+      "2026-12-18": ["Bruno Rocha, violinista"],
+      "2026-12-19": ["Banda Municipal Maestro Manoel Ladislau de Mattos"],
+      "2026-12-22": ["Banda Alegra"],
+      "2026-12-23": ["Dr. Drive"],
+    },
+  },
+  "95931cc2-fd8f-4239-b710-0fe79b44b6c9": {
+    // https://www.band.com.br/entretenimento/ubatuba-recebe-shows-gratuitos-a-partir-de-18-de-dezembro-na-av-iperoig
+    // https://ubatuba.sp.gov.br/noticias/programacaonatalsetur26 (UbatuBrass)
+    label: "UBAFEST",
+    showLineup: true,
+    byDay: {
+      "2026-12-10": ["Show especial de abertura"],
+      "2026-12-11": ["Quarteto Diabaria"],
+      "2026-12-12": ["Djavú"],
+      "2026-12-13": ["Resenha em Dobro"],
+      "2026-12-18": ["Batucada Muleke"],
+      "2026-12-19": ["Samba do Banana"],
+      "2026-12-20": ["Sampa Crew"],
+      "2026-12-21": ["Kafé"],
+      "2026-12-22": ["Kauan Brogio"],
+      "2026-12-23": ["UbatuBrass","Cauê Banda"],
+      "2026-12-24": ["Banda Complexo B"],
+      "2026-12-25": ["República Urbana"],
+      "2026-12-26": ["Sandro e Adriano"],
+      "2026-12-27": ["Resenha em Dobro"],
+      "2026-12-28": ["Sebah Vieira","DJ Koch"],
+      "2026-12-29": ["Leandro César"],
+      "2026-12-30": ["Especial Pagode"],
+      "2026-12-31": ["Preto no Branco"],
+      "2027-01-01": ["Samba do Banana"],
+      "2027-01-02": ["Davi Oliveira"],
+      "2027-01-03": ["Resenha em Dobro"],
+      "2027-01-04": ["Adriano e Juliano"],
+      "2027-01-05": ["Diabaria Banda"],
+      "2027-01-06": ["Especial Pop Rock"],
+      "2027-01-07": ["Preto no Branco"],
+      "2027-01-08": ["Paula Melo"],
+      "2027-01-09": ["Latitude 10"],
+      "2027-01-10": ["Diabaria"],
+    },
+  },
+};
+
+function eventTitleForDay(event: EventItem, day: string | null | undefined) {
+  const edition = editionHighlights[event.id];
+  const acts = day ? edition?.byDay[day] : undefined;
+  return acts?.length
+    ? `${edition.label} — ${acts[0]}${acts.length > 1 ? " e outras apresentações" : ""}`
+    : event.title || "Evento cultural";
+}
+
+function eventForDay(event: EventItem, day: string | null | undefined) {
+  const title = eventTitleForDay(event, day);
+  return title === (event.title || "Evento cultural") ? event : { ...event, title };
+}
+
+function eventMatchesText(event: EventItem, search: string, day?: string) {
+  if (!search) return true;
+  const base = normalize(`${event.title} ${event.category} ${event.location} ${event.city} ${event.summary}`);
+  if (base.includes(search)) return true;
+  const byDay = editionHighlights[event.id]?.byDay;
+  const acts = day ? byDay?.[day] ?? [] : Object.values(byDay ?? {}).flat();
+  const label = editionHighlights[event.id]?.label ?? "";
+  return acts.some((act) => normalize(`${label} ${act}`).includes(search));
+}
+
+function daysForAgenda(event: EventItem, from: string, to: string, search: string) {
+  if (!editionHighlights[event.id] || !event.program_dates?.length) {
+    const day = scheduleDayInRange(event, from, to);
+    return day ? [day] : [];
+  }
+  return [...new Set(event.program_dates)]
+    .filter((day) => (!from || day >= from) && (!to || day <= to) && eventMatchesText(event, search, day))
+    .sort();
+}
+
 function eventTimeForDay(event: EventItem, day: string) {
   const time = event.program_start_times?.[day] ??
     (eventDateKey(event.event_date) === day ? formatEventTime(event.event_date) : null);
@@ -239,7 +322,7 @@ function EventCard({ event, day, onSelect }: { event: EventItem; day: string; on
   const kind = priceKind(event.price);
   return (
     <button
-      onClick={() => onSelect(event)}
+      onClick={() => onSelect(eventForDay(event, day))}
       className="group relative h-full overflow-hidden rounded-[1.35rem] border border-[#e1d4c2] bg-white text-left shadow-[0_12px_35px_rgba(74,52,31,.08)] transition duration-300 hover:-translate-y-1 hover:border-[#c78a35] hover:shadow-[0_20px_45px_rgba(133,76,32,.13)]"
     >
       <div className="grid aspect-[4/3] place-items-center overflow-hidden bg-[linear-gradient(135deg,#f3e6ce,var(--trama-areia-clara))]">
@@ -254,10 +337,10 @@ function EventCard({ event, day, onSelect }: { event: EventItem; day: string; on
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="rounded-2xl border border-[#e5d8c4] bg-[var(--trama-areia-clara)] px-3 py-2 text-center">
             <span className="block text-[10px] font-bold uppercase tracking-widest text-[var(--trama-urucum-escuro)]">
-              {formatEventDate(event.event_date, { month: "short" }).replace(".", "")}
+              {formatEventDate(day, { month: "short" }).replace(".", "")}
             </span>
             <span className="block text-2xl font-black leading-none">
-              {formatEventDate(event.event_date, { day: "2-digit" })}
+              {formatEventDate(day, { day: "2-digit" })}
             </span>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
@@ -278,7 +361,7 @@ function EventCard({ event, day, onSelect }: { event: EventItem; day: string; on
           </div>
         </div>
         <h3 className="line-clamp-2 text-base font-extrabold leading-tight text-[#292620] group-hover:text-[var(--trama-urucum-escuro)]">
-          {event.title || "Evento cultural"}
+          {eventTitleForDay(event, day)}
         </h3>
         <div className="mt-4 space-y-2 border-t border-[#eee4d6] pt-4 text-xs text-[#5f574d]">
           <p className="flex items-center gap-2">
@@ -302,19 +385,19 @@ function EventRow({ event, day, onSelect }: { event: EventItem; day: string; onS
   const kind = priceKind(event.price);
   return (
     <button
-      id={`evento-${event.id}`}
+      id={`evento-${event.id}${editionHighlights[event.id] ? `-${day}` : ""}`}
       type="button"
-      onClick={() => onSelect(event)}
+      onClick={() => onSelect(eventForDay(event, day))}
       className="group grid w-full gap-3 rounded-2xl border border-[#e2d7c8] bg-white p-4 text-left shadow-[0_7px_22px_rgba(74,52,31,.05)] transition hover:border-[#c78a35] hover:shadow-[0_10px_28px_rgba(133,76,32,.10)] md:grid-cols-[90px_1fr_170px_150px_auto] md:items-center"
     >
       <div>
         <p className="text-lg font-black text-[#292620]">{eventTimeForDay(event, day) ?? "Horário não informado"}</p>
-        <p className="text-xs text-[#776b5c]">{event.event_end_date && event.event_end_date > eventDateKey(event.event_date) ? formatEventSchedule(event).split(" · ")[0] : formatEventDate(event.event_date)}</p>
+        <p className="text-xs text-[#776b5c]">{editionHighlights[event.id] ? formatEventDate(day) : event.event_end_date && event.event_end_date > eventDateKey(event.event_date) ? formatEventSchedule(event).split(" · ")[0] : formatEventDate(event.event_date)}</p>
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate font-extrabold text-[#292620] group-hover:text-[var(--trama-urucum-escuro)]">
-            {event.title || "Evento cultural"}
+          <h3 className="break-words font-extrabold text-[#292620] group-hover:text-[var(--trama-urucum-escuro)]">
+            {eventTitleForDay(event, day)}
           </h3>
           <span className="rounded-full bg-[#f1eadf] px-2 py-1 text-[10px] text-[#665b4d]">
             {event.category || "Cultura"}
@@ -582,8 +665,8 @@ function EventsMap({ events, day, onSelect }: { events: EventItem[]; day: string
         const button = document.createElement("button");
         button.type = "button";
         const schedule = day ? eventTimeForDay(event, day) ?? "Horário não informado" : formatEventSchedule(event);
-        button.textContent = `${event.title || "Evento cultural"} · ${schedule} · ${priceLabel(event)}`;
-        button.addEventListener("click", () => onSelect(event));
+        button.textContent = `${eventTitleForDay(event, day)} · ${schedule} · ${priceLabel(event)}`;
+        button.addEventListener("click", () => onSelect(eventForDay(event, day)));
         popup.append(button);
       }
       marker.addTo(markers).bindPopup(popup, { maxWidth: Math.min(255, (element.current?.clientWidth ?? 320) - 75) });
@@ -755,9 +838,8 @@ export function PublicAgenda() {
     const defaultFrom = !includePast && !appliedFrom && !appliedTo ? today : "";
     const effectiveFrom = appliedFrom || defaultFrom;
     return events.filter((event) => {
-      const haystack = normalize(`${event.title} ${event.category} ${event.location} ${event.city} ${event.summary}`);
       return (
-        haystack.includes(normalize(query)) &&
+        eventMatchesText(event, normalize(query)) &&
         (city === "all" || eventCity(event) === city) &&
         (category === "all" || event.category === category) &&
         (price === "all" || priceKind(event.price) === price) &&
@@ -769,12 +851,13 @@ export function PublicAgenda() {
   const grouped = useMemo(
     () => Object.entries(filtered.reduce<Record<string, EventItem[]>>((groups, event) => {
       const from = appliedFrom || (!includePast && !appliedTo ? today : "");
-      const key = scheduleDayInRange(event, from, appliedTo);
-      (groups[key] ??= []).push(event);
+      for (const key of daysForAgenda(event, from, appliedTo, normalize(query))) {
+        (groups[key] ??= []).push(event);
+      }
       return groups;
     }, {})).sort(([a], [b]) => a.localeCompare(b))
       .map(([day, items]): [string, EventItem[]] => [day, items.sort((a, b) => compareEventsForDay(day, a, b))]),
-    [filtered, appliedFrom, appliedTo, includePast, today],
+    [filtered, appliedFrom, appliedTo, includePast, today, query],
   );
 
   const disclosureScope = JSON.stringify([today, query, city, category, price, appliedFrom, appliedTo, includePast]);
@@ -795,13 +878,13 @@ export function PublicAgenda() {
     ? appliedFrom
     : !includePast && !appliedFrom && !appliedTo ? today : null;
   const mapEvents = useMemo(() =>
-    mapDay ? filtered.filter((event) => scheduleDayInRange(event, mapDay, mapDay))
+    mapDay ? filtered.filter((event) => scheduleDayInRange(event, mapDay, mapDay) && eventMatchesText(event, normalize(query), mapDay))
       .map((event) => {
         const point = event.map_locations_by_date?.[mapDay];
         return point ? { ...event, ...point } : event;
       })
       .sort((a, b) => compareEventsForDay(mapDay, a, b)) : filtered,
-    [filtered, mapDay],
+    [filtered, mapDay, query],
   );
 
   const hasFilters = Boolean(query || city !== "all" || category !== "all" || price !== "all" || appliedFrom || appliedTo || includePast);
@@ -1059,6 +1142,16 @@ export function PublicAgenda() {
                 <p className="flex gap-2"><MapPin className="h-5 w-5 text-amber-500" />{eventLocationLabel(selected)}</p>
               </div>
               <p className="whitespace-pre-wrap leading-7 text-[#5f574d]">{selected.full_description || selected.summary}</p>
+              {editionHighlights[selected.id]?.showLineup ? (
+                <section className="space-y-2" aria-label="Atrações por dia">
+                  <h3 className="font-bold">Atrações por dia</h3>
+                  <ul className="space-y-1 text-sm text-[#5f574d]">
+                    {Object.entries(editionHighlights[selected.id].byDay).map(([day, acts]) => (
+                      <li key={day}><strong>{formatEventDate(day, { day: "2-digit", month: "2-digit" })}</strong> · {acts.join(" · ")}</li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
               {selected.latitude != null && selected.longitude != null && Number.isFinite(selected.latitude) && Number.isFinite(selected.longitude) ? (
                 <a className="inline-flex items-center gap-2 text-sm font-bold text-[var(--trama-urucum-escuro)] underline underline-offset-4"
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selected.latitude},${selected.longitude}`)}`}
