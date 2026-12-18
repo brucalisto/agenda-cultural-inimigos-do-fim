@@ -81,7 +81,7 @@ export function AgendaLaunchHeader() {
         </Link>
         <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-x-0.5 text-sm font-bold sm:gap-x-3">
           <Link to={agendaPath} aria-current={isAgenda ? "page" : undefined} className={isAgenda ? activeLink : navLink}>Agenda</Link>
-          <Link to="/articulacoes" aria-current={isArticulacoes ? "page" : undefined} className={isArticulacoes ? activeLink : navLink}>Articulações</Link>
+          <Link to="/articulacoes" aria-current={isArticulacoes ? "page" : undefined} className={isArticulacoes ? activeLink : navLink}>Formação e Fomento</Link>
           <CommunityLaunchButton className={navLink} openFromAddress={isAgenda}>Comunidade</CommunityLaunchButton>
           <Link to="/quem-somos" aria-current={isAbout ? "page" : undefined} className={isAbout ? activeLink : navLink}>Quem somos</Link>
         </nav>
