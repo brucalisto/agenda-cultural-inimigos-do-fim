@@ -56,6 +56,13 @@ function AboutTrama() {
         </section>
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
           <div className="mb-11 max-w-3xl">
+            <h2 className="mt-2 font-serif text-3xl font-bold">Como nasceu a Trama</h2>
+            <p className="mt-4 leading-relaxed">
+              A Trama foi inicialmente idealizada e <strong>segue ganhando forma em meio a trocas e vivências</strong> que transformaram meu jeito de olhar para a cultura do Litoral Norte, entre outras vivências.
+            </p>
+            <p className="mt-4 leading-relaxed">
+              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, <strong>foi se entrelaçando na convivência</strong> com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) <strong>vou conectando os pontos</strong> e dando forma à Trama, um projeto independente que <strong>carrega um pouco de cada um desses encontros</strong>.
+            </p>
             <p className="mt-4 leading-relaxed">
               Hoje, a Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
               cultura do Litoral Norte, com atenção especial à cultura popular, aos coletivos e à
