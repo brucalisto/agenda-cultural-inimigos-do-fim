@@ -41,6 +41,7 @@ import { Route as PeopleRouteImport } from './routes/people'
 import { Route as PublishedRouteImport } from './routes/published'
 import { Route as QuemSomosRouteImport } from './routes/quem-somos'
 import { Route as OportunidadesRouteImport } from './routes/oportunidades'
+import { Route as ArticulacoesRouteImport } from './routes/articulacoes'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SearchRouteImport } from './routes/search'
@@ -223,6 +224,11 @@ const OportunidadesRoute = OportunidadesRouteImport.update({
   path: '/oportunidades',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArticulacoesRoute = ArticulacoesRouteImport.update({
+  id: '/articulacoes',
+  path: '/articulacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/published': typeof PublishedRoute
   '/quem-somos': typeof QuemSomosRoute
   '/oportunidades': typeof OportunidadesRoute
+  '/articulacoes': typeof ArticulacoesRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -420,6 +427,7 @@ export interface FileRoutesByTo {
   '/published': typeof PublishedRoute
   '/quem-somos': typeof QuemSomosRoute
   '/oportunidades': typeof OportunidadesRoute
+  '/articulacoes': typeof ArticulacoesRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -476,6 +484,7 @@ export interface FileRoutesById {
   '/published': typeof PublishedRoute
   '/quem-somos': typeof QuemSomosRoute
   '/oportunidades': typeof OportunidadesRoute
+  '/articulacoes': typeof ArticulacoesRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -533,6 +542,7 @@ export interface FileRouteTypes {
     | '/published'
     | '/quem-somos'
     | '/oportunidades'
+    | '/articulacoes'
     | '/review'
     | '/rules'
     | '/search'
@@ -588,6 +598,7 @@ export interface FileRouteTypes {
     | '/published'
     | '/quem-somos'
     | '/oportunidades'
+    | '/articulacoes'
     | '/review'
     | '/rules'
     | '/search'
@@ -643,6 +654,7 @@ export interface FileRouteTypes {
     | '/published'
     | '/quem-somos'
     | '/oportunidades'
+    | '/articulacoes'
     | '/review'
     | '/rules'
     | '/search'
@@ -699,6 +711,7 @@ export interface RootRouteChildren {
   PublishedRoute: typeof PublishedRoute
   QuemSomosRoute: typeof QuemSomosRoute
   OportunidadesRoute: typeof OportunidadesRoute
+  ArticulacoesRoute: typeof ArticulacoesRoute
   ReviewRoute: typeof ReviewRoute
   RulesRoute: typeof RulesRoute
   SearchRoute: typeof SearchRoute
@@ -944,6 +957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OportunidadesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/articulacoes': {
+      id: '/articulacoes'
+      path: '/articulacoes'
+      fullPath: '/articulacoes'
+      preLoaderRoute: typeof ArticulacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/review': {
       id: '/review'
       path: '/review'
@@ -1172,6 +1192,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublishedRoute: PublishedRoute,
   QuemSomosRoute: QuemSomosRoute,
   OportunidadesRoute: OportunidadesRoute,
+  ArticulacoesRoute: ArticulacoesRoute,
   ReviewRoute: ReviewRoute,
   RulesRoute: RulesRoute,
   SearchRoute: SearchRoute,
