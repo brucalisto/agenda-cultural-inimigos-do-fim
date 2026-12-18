@@ -72,9 +72,15 @@ async function readPublicAgenda(request: Request): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const url = new URL(request.url);
+    const read = request.method === "GET" || request.method === "HEAD";
+    if (read && url.pathname.replace(/\/$/, "") === "/articulacoes") {
+      return new Response(null, {
+        status: 308,
+        headers: { Location: `/formacao-e-fomento${url.search}` },
+      });
+    }
     if (import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1") {
-      const url = new URL(request.url);
-      const read = request.method === "GET" || request.method === "HEAD";
       const agendaReadOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
       if (agendaReadOnly) {
         const admin = await handleTramaAdmin(request);
@@ -98,11 +104,11 @@ export default {
           headers: { Location: "/#comunidade-em-breve", "Cache-Control": "no-store" },
         });
       }
-      const pages = agendaReadOnly ? new Set(["", "/quem-somos", "/oportunidades", "/articulacoes"]) : new Set([
+      const pages = agendaReadOnly ? new Set(["", "/quem-somos", "/oportunidades", "/formacao-e-fomento"]) : new Set([
         "",
         "/quem-somos",
         "/oportunidades",
-        "/articulacoes",
+        "/formacao-e-fomento",
         "/community",
         "/people",
         "/marketplace",

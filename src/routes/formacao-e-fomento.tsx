@@ -2,14 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AgendaLaunchHeader } from "@/components/community/AgendaLaunchHeader";
 import { EcosystemFooter } from "@/components/community/EcosystemHeader";
 
-export const Route = createFileRoute("/articulacoes")({
+export const Route = createFileRoute("/formacao-e-fomento")({
   head: () => ({
     meta: [
       { title: "Formação e Fomento | Trama" },
       { name: "description", content: "Formações, conselhos e iniciativas de participação cultural no Litoral Norte." },
     ],
   }),
-  component: Articulacoes,
+  component: FormacaoEFomento,
 });
 
 const chamada = {
@@ -42,7 +42,7 @@ const chamada = {
   "source": "https://diariooficial.caraguatatuba.sp.gov.br/public/consulta/diario/pdf/439#page=8"
 };
 
-function Articulacoes() {
+function FormacaoEFomento() {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--trama-areia)] text-[#27241f]">
       <AgendaLaunchHeader />

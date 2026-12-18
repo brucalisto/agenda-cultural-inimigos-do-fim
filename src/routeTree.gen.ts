@@ -41,7 +41,7 @@ import { Route as PeopleRouteImport } from './routes/people'
 import { Route as PublishedRouteImport } from './routes/published'
 import { Route as QuemSomosRouteImport } from './routes/quem-somos'
 import { Route as OportunidadesRouteImport } from './routes/oportunidades'
-import { Route as ArticulacoesRouteImport } from './routes/articulacoes'
+import { Route as FormacaoEFomentoRouteImport } from './routes/formacao-e-fomento'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SearchRouteImport } from './routes/search'
@@ -224,9 +224,9 @@ const OportunidadesRoute = OportunidadesRouteImport.update({
   path: '/oportunidades',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ArticulacoesRoute = ArticulacoesRouteImport.update({
-  id: '/articulacoes',
-  path: '/articulacoes',
+const FormacaoEFomentoRoute = FormacaoEFomentoRouteImport.update({
+  id: '/formacao-e-fomento',
+  path: '/formacao-e-fomento',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReviewRoute = ReviewRouteImport.update({
@@ -371,7 +371,7 @@ export interface FileRoutesByFullPath {
   '/published': typeof PublishedRoute
   '/quem-somos': typeof QuemSomosRoute
   '/oportunidades': typeof OportunidadesRoute
-  '/articulacoes': typeof ArticulacoesRoute
+  '/formacao-e-fomento': typeof FormacaoEFomentoRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -427,7 +427,7 @@ export interface FileRoutesByTo {
   '/published': typeof PublishedRoute
   '/quem-somos': typeof QuemSomosRoute
   '/oportunidades': typeof OportunidadesRoute
-  '/articulacoes': typeof ArticulacoesRoute
+  '/formacao-e-fomento': typeof FormacaoEFomentoRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -484,7 +484,7 @@ export interface FileRoutesById {
   '/published': typeof PublishedRoute
   '/quem-somos': typeof QuemSomosRoute
   '/oportunidades': typeof OportunidadesRoute
-  '/articulacoes': typeof ArticulacoesRoute
+  '/formacao-e-fomento': typeof FormacaoEFomentoRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
@@ -542,7 +542,7 @@ export interface FileRouteTypes {
     | '/published'
     | '/quem-somos'
     | '/oportunidades'
-    | '/articulacoes'
+    | '/formacao-e-fomento'
     | '/review'
     | '/rules'
     | '/search'
@@ -598,7 +598,7 @@ export interface FileRouteTypes {
     | '/published'
     | '/quem-somos'
     | '/oportunidades'
-    | '/articulacoes'
+    | '/formacao-e-fomento'
     | '/review'
     | '/rules'
     | '/search'
@@ -654,7 +654,7 @@ export interface FileRouteTypes {
     | '/published'
     | '/quem-somos'
     | '/oportunidades'
-    | '/articulacoes'
+    | '/formacao-e-fomento'
     | '/review'
     | '/rules'
     | '/search'
@@ -711,7 +711,7 @@ export interface RootRouteChildren {
   PublishedRoute: typeof PublishedRoute
   QuemSomosRoute: typeof QuemSomosRoute
   OportunidadesRoute: typeof OportunidadesRoute
-  ArticulacoesRoute: typeof ArticulacoesRoute
+  FormacaoEFomentoRoute: typeof FormacaoEFomentoRoute
   ReviewRoute: typeof ReviewRoute
   RulesRoute: typeof RulesRoute
   SearchRoute: typeof SearchRoute
@@ -957,11 +957,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OportunidadesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/articulacoes': {
-      id: '/articulacoes'
-      path: '/articulacoes'
-      fullPath: '/articulacoes'
-      preLoaderRoute: typeof ArticulacoesRouteImport
+    '/formacao-e-fomento': {
+      id: '/formacao-e-fomento'
+      path: '/formacao-e-fomento'
+      fullPath: '/formacao-e-fomento'
+      preLoaderRoute: typeof FormacaoEFomentoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/review': {
@@ -1192,7 +1192,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublishedRoute: PublishedRoute,
   QuemSomosRoute: QuemSomosRoute,
   OportunidadesRoute: OportunidadesRoute,
-  ArticulacoesRoute: ArticulacoesRoute,
+  FormacaoEFomentoRoute: FormacaoEFomentoRoute,
   ReviewRoute: ReviewRoute,
   RulesRoute: RulesRoute,
   SearchRoute: SearchRoute,
