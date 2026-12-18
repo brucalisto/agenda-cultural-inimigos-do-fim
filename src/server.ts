@@ -98,10 +98,11 @@ export default {
           headers: { Location: "/#comunidade-em-breve", "Cache-Control": "no-store" },
         });
       }
-      const pages = agendaReadOnly ? new Set(["", "/quem-somos", "/oportunidades"]) : new Set([
+      const pages = agendaReadOnly ? new Set(["", "/quem-somos", "/oportunidades", "/articulacoes"]) : new Set([
         "",
         "/quem-somos",
         "/oportunidades",
+        "/articulacoes",
         "/community",
         "/people",
         "/marketplace",
