@@ -10,7 +10,7 @@
 .opp-carousel{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:16px;border-radius:20px}
 .opp-carousel::-webkit-scrollbar{display:none}
 .opp-slide{flex:0 0 100%;scroll-snap-align:start;position:relative;display:flex;align-items:flex-end;min-height:360px;overflow:hidden;border-radius:20px;text-align:left;background:#0b4d2e;color:#fff;border:0}
-.opp-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.opp-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 23%}
 .opp-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,34,24,.94) 0%,rgba(5,34,24,.82) 27%,rgba(5,34,24,.0) 80%),linear-gradient(0deg,rgba(5,34,24,.92),transparent 67%);pointer-events:none}
 .opp-slide-info{z-index:1;position:relative;padding:clamp(20px,4vw,40px);max-width:580px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .opp-hero-tag,.opp-hero-stamp{border-radius:99px;padding:7px 11px;font-size:.72rem;font-weight:800;line-height:1.2;background:#f5a800;color:#17271c}
@@ -67,3 +67,5 @@
 .opp-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opp-share{min-height:44px;font-weight:800;color:#0b4d2e;border:1px solid #0b4d2e;border-radius:9px;padding:10px}
 @media(max-width:850px){.opp-cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.opp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.opp-slide{min-height:370px}.opp-slide img{object-position:68% center}.opp-slide::after{background:linear-gradient(0deg,#052218 0%,#052218cf 26%,#05221800 75%)}.opp-slide-info{padding:18px;gap:8px}.opp-slide h3{font-size:1.9rem}.opp-category img{height:90px}.opp-category>span{padding:10px}.opp-cat-grid{gap:10px}.opp-category strong{font-size:.94rem}.opp-category small{font-size:.76rem}.opp-grid{grid-template-columns:1fr}.opp-card-image{height:145px}.opp-filters{grid-template-columns:1fr 1fr;gap:10px}.opp-filters label:first-child{grid-column:1/-1}.opp-filters select{font-size:.9rem;padding:8px}.opp-directory{grid-template-columns:1fr}.opp-heading>span{font-size:.8rem}.opp-heading h2{font-size:1.5rem}}
+
+.opp-free{display:inline-block;padding:6px 9px;border-radius:6px;font-size:.69rem;font-weight:800;line-height:1.25;background:#e0edda;color:#0b4d2e}
