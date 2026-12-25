@@ -1,0 +1,150 @@
+{
+  "report_date": "2026-12-25",
+  "articulations": [
+    {
+      "id": "escult-producao-documentario-musical-2026",
+      "title": "Escult — Produção de Documentário (fecha hoje 23/12) e Produção Musical (até 30/12)",
+      "category": "training",
+      "city": "On-line (nacional)",
+      "organizer": "Escult — Escola Solano Trindade / Ministério da Cultura",
+      "summary": "Cronograma oficial confirma: Produção de Documentário com inscrições até HOJE, 23/12/2026, término do curso em 23/01/2027; Produção Musical: Mercados e Espetáculos até 30/12/2026, término em 30/01/2027. Cursos gratuitos, on-line, com certificação. Divergência: fontes secundárias citam outra oferta de Documentário até 09/05/2027; vale o cronograma oficial e a página do curso. Atualização 24/12: Produção de Documentário encerrou em 23/12 pelo cronograma oficial, sem prorrogação oficial localizada (divergência com fontes secundárias até maio/junho de 2027 mantida); Produção Musical segue até 30/12/2026.",
+      "audience": "Trabalhadores da cultura e interessados; requisitos por curso na plataforma.",
+      "participation": "Inscrição na plataforma Escult, com conta Gov.br. Quem for se inscrever em Documentário, fazer hoje e conferir na plataforma.",
+      "location": "On-line.",
+      "price_type": "free",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Prazo Produção de Documentário",
+          "date": "2026-12-23",
+          "starts_at": null,
+          "deadline_at": null
+        },
+        {
+          "kind": "registration",
+          "label": "Prazo Produção Musical",
+          "date": "2026-12-30",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://escult.cultura.gov.br/blog/index.php?entryid=48"
+    },
+    {
+      "id": "minc-cadastro-mestras-mestres-festejos-populares",
+      "title": "Cadastro nacional de Mestras/Mestres e de Festejos Populares (MinC)",
+      "category": "network_organizing",
+      "city": "Nacional (aceita as quatro cidades)",
+      "organizer": "Ministério da Cultura — Secretaria de Cidadania e Diversidade Cultural",
+      "summary": "Duas plataformas gratuitas e permanentes lançadas em 15/12/2026 e divulgadas em 22/12: Rede Nacional de Mestras e Mestres das Culturas Tradicionais e Populares (perfil público, declaração de pertencimento e portfólio digital utilizável em editais) e Cadastro dos Festejos Populares do Brasil (perfil do festejo e declaração para o calendário nacional; base inicial de 956 festejos).",
+      "audience": "Mestras/mestres reconhecidos pela comunidade; responsáveis, coletivos, associações e grupos informais organizadores de festejos populares.",
+      "participation": "Cadastro on-line gratuito e permanente em culturaspopulares.cultura.gov.br, sem prazo de encerramento anunciado.",
+      "location": "On-line.",
+      "price_type": "free",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Cadastro permanente",
+          "date": null,
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://www.gov.br/cultura/pt-br/assuntos/programas-acoes-e-atividades/politica-nacional-para-as-culturas-tradicionais-e-populares/politica-nacional-para-as-culturas-tradicionais-e-populares"
+    },
+    {
+      "id": "minc-agentes-palmarinos-edital-02-2026",
+      "title": "Agentes Palmarinos (Edital FCRB 02/2026) — inscrições até 08/01/2027",
+      "category": "network_organizing",
+      "city": "Amapá, Bahia, Maranhão, Rio de Janeiro e São Paulo (inclui o Litoral Norte)",
+      "organizer": "Ministério da Cultura, Fundação Casa de Rui Barbosa e Fundação Cultural Palmares",
+      "summary": "Seleção de 252 agentes de cultura afro-brasileira, bolsa de R$ 1.200/mês por 8 meses e auxílio de inclusão digital. Página oficial atualizada em 22/12/2026 às 16h34, prazo inalterado. Vagas em SP: 84 segundo fonte secundária.",
+      "audience": "18 anos ou mais, ensino fundamental completo, conhecimentos básicos de tecnologias digitais, residência no estado da vaga, atuação cultural/comunitária reconhecida e disponibilidade de 20h mensais.",
+      "participation": "Inscrição gratuita de 15/12/2026 a 08/01/2027 às 23h59 (Brasília), com cadastro no Mapa da Cultura e formulário eletrônico; contato selecaopalmarinos@rb.gov.br.",
+      "location": "Atuação no estado de residência.",
+      "price_type": "free",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Prazo de inscrição",
+          "date": "2027-01-08",
+          "starts_at": "2026-12-15T00:00:00-03:00",
+          "deadline_at": "2027-01-08T23:59:00-03:00"
+        }
+      ],
+      "source_url": "https://www.gov.br/casaruibarbosa/pt-br/pesquisa-e-ensino/projeto-palmarinos"
+    },
+    {
+      "id": "fundacc-edital-42-2026-resultado-final-musicos",
+      "title": "FUNDACC — resultado final do Edital 42/2026 (músicos bolsistas, Banda Carlos Gomes 2027)",
+      "category": "participation",
+      "city": "Caraguatatuba",
+      "organizer": "FUNDACC",
+      "summary": "Diário Oficial edição 2043 (22/12/2026) publicou o resultado final do chamamento de músicos bolsistas para o Programa de Formação Artística Avançada e a Banda Municipal Carlos Gomes, temporada 2027, e extratos de Termos de Execução Cultural PNAB assinados em 14/12/2026. Não é inscrição aberta.",
+      "audience": "Classificados e suplentes do edital.",
+      "participation": "Sem inscrição; acompanhar convocações dos classificados.",
+      "location": "Caraguatatuba.",
+      "price_type": "unknown",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "result",
+          "label": "Resultado final publicado",
+          "date": "2026-12-22",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://diariooficial.caraguatatuba.sp.gov.br/public/consulta"
+    },
+    {
+      "id": "fundart-pnab-ciclo2-pagamento-editais-01-03-2026",
+      "title": "Fundart — pagamento PNAB Ciclo 2, Editais 01 e 03/2026",
+      "category": "network_organizing",
+      "city": "Ubatuba",
+      "organizer": "Fundart — Fundação de Arte e Cultura de Ubatuba",
+      "summary": "Em 22/12/2026 o @fundartubatuba anunciou pagamento integral ainda em 2026 aos contemplados dos Editais 01/2026 (Cultura Viva) e 03/2026 (Fomento, R$ 466.424,85 no total); Edital 02/2026 (Bolsas a Mestras e Mestres) em seis parcelas mensais de fevereiro a julho de 2027. Página de editais sem edital novo em 22–23/12.",
+      "audience": "Contemplados dos editais PNAB da Fundart.",
+      "participation": "Sem inscrição nova; contemplados acompanham pagamento e termos.",
+      "location": "Ubatuba.",
+      "price_type": "unknown",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "result",
+          "label": "Anúncio de pagamento",
+          "date": "2026-12-22",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://fundart.com.br/institucional/editais/"
+    },
+    {
+      "id": "fundacc-editais-48-51-2026-resultado-provisorio-bale",
+      "title": "FUNDACC — resultado provisório das audições do Balé Jovem (48/2026) e do Corpo de Baile Municipal (51/2026)",
+      "category": "participation",
+      "city": "Caraguatatuba",
+      "organizer": "FUNDACC",
+      "summary": "Diário Oficial edição 2044 (23/12/2026) publicou o resultado provisório da Etapa 2 (audição) dos Editais 48/2026 (Balé Jovem, temporada 2027) e 51/2026 (Corpo de Baile Municipal, 2027), com classificados, desclassificados e ausentes. Não é inscrição aberta.",
+      "audience": "Candidatos dos Editais 48/2026 e 51/2026.",
+      "participation": "Recurso de 23/12/2026 a 05/01/2027, mediante Anexo II – Ficha de Recurso protocolada à FUNDACC.",
+      "location": "Caraguatatuba",
+      "price_type": "unknown",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Prazo de recurso dos Editais 48/2026 e 51/2026",
+          "date": "2027-01-05",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://diariooficial.caraguatatuba.sp.gov.br/public/consulta"
+    }
+  ]
+}
