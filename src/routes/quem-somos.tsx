@@ -61,7 +61,7 @@ function AboutTrama() {
               A Trama foi inicialmente idealizada e <strong>segue ganhando forma em meio a trocas e vivências</strong> que transformaram meu jeito de olhar para a cultura do Litoral Norte, entre outras vivências.
             </p>
             <p className="mt-4 leading-relaxed">
-              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, <strong>foi se entrelaçando na convivência</strong> com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) <strong>vou conectando os pontos</strong> e dando forma à Trama, um projeto independente que <strong>carrega um pouco de cada um desses encontros</strong>.
+              Inicialmente, o que eram informações fragmentadas entre grupos de WhatsApp e outros espaços, <strong>foi se entrelaçando na convivência</strong> com artistas, coletivos e comunidades da região que tem ampliado essa ideia e me feito perceber quantas iniciativas ainda passam despercebidas. A partir dessas experiências, eu, Bruna Calisto (@brucalis) <strong>vou conectando os pontos</strong> e dando forma à Trama, um tecido cultural que <strong>carrega um pouco de cada um desses encontros</strong>.
             </p>
             <p className="mt-4 leading-relaxed">
               Hoje, a Trama é um projeto <strong>independente e sem fins lucrativos</strong> que dá visibilidade à
