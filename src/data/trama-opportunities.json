@@ -145,6 +145,103 @@
         }
       ],
       "source_url": "https://diariooficial.caraguatatuba.sp.gov.br/public/consulta"
+    },
+    {
+      "id": "casa-democracia-empreender-com-cidadania-2027",
+      "title": "Empreender com Cidadania — formação gratuita em empreendedorismo e economia solidária",
+      "category": "training",
+      "city": "Caraguatatuba",
+      "organizer": "Espaço Cultural Casa da Democracia",
+      "summary": "Formação gratuita de cinco meses em empreendedorismo e economia solidária, com feiras comunitárias, rodas de conversa e bolsa-auxílio mensal de R$ 200 conforme as condições do projeto. Inscrições pelo link na bio até 04/01/2027, vagas limitadas e formulário não garante seleção.",
+      "audience": "Mulheres, jovens e pequenos empreendedores de Caraguatatuba.",
+      "participation": "Inscrição pelo link na bio do @espacoculturalcasadademocracia até 04/01/2027.",
+      "location": "Casa da Democracia, Rua Rodrigues Alves, 123, Jardim Aruan, Caraguatatuba.",
+      "price_type": "free",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Prazo de inscrição",
+          "date": "2027-01-04",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://www.instagram.com/p/Dg8qv31oLkU/"
+    },
+    {
+      "id": "namaskar-edital-oficinas-socioeducativas-2027",
+      "title": "Projeto Namaskar — seleção de oficineiros 2027",
+      "category": "funding",
+      "city": "Ubatuba",
+      "organizer": "Associação Beneficente AMURT-AMURTEL — Projeto Namaskar",
+      "summary": "Seleção de profissionais para oficinas socioeducativas de arte, música, dança e outras áreas com crianças e adolescentes de 6 a 17 anos. Contratação MEI; oficinas internas pagam R$ 32 por hora-aula, até 16 horas semanais.",
+      "audience": "Profissionais/oficineiros interessados em integrar a equipe de Oficinas 2027.",
+      "participation": "Envio de proposta até 08/01/2027 para o e-mail público secretaria.namaskar@gmail.com divulgado no edital; resultado final previsto para 05/02/2027.",
+      "location": "Rua Del Rey, 186, Sesmaria, Ubatuba (sede) ou espaço descentralizado aprovado.",
+      "price_type": "unknown",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Envio de proposta e documentação",
+          "date": "2027-01-08",
+          "starts_at": null,
+          "deadline_at": null
+        },
+        {
+          "kind": "event",
+          "label": "Análise documental — 11 a 15/01",
+          "date": "2027-01-11",
+          "starts_at": null,
+          "deadline_at": null
+        },
+        {
+          "kind": "event",
+          "label": "Entrevista e visita técnica — 18 a 29/01",
+          "date": "2027-01-18",
+          "starts_at": null,
+          "deadline_at": null
+        },
+        {
+          "kind": "result",
+          "label": "Resultado final",
+          "date": "2027-02-05",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://www.instagram.com/p/DgsRlGnpXPy/"
+    },
+    {
+      "id": "cere-itamambuca-cadastro-oficineiros-2026",
+      "title": "CERE Itamambuca — cadastro de oficineiros, mestras e mestres",
+      "category": "network_organizing",
+      "city": "Ubatuba",
+      "organizer": "CERE Itamambuca / Instituto ComViver",
+      "summary": "Chamada contínua, sem prazo final, para cadastro de artistas, oficineiras/oficineiros, mestras e mestres do território para futuras oficinas, Sábados Culturais e festas populares. Práticas desejadas incluem circo/palhaçaria, teatro, iniciação musical, cinema/audiovisual, cerâmica, carpintaria, bordado e design gráfico. Respostas a partir de 04/01/2027, após recesso.",
+      "audience": "Artistas e oficineiros do território de Ubatuba.",
+      "participation": "Enviar breve histórico e proposta de oficina para o e-mail público secretaria@cere.org.br divulgado no post; sem prazo final.",
+      "location": "CERE Itamambuca, Rua Quarenta, 42, Itamambuca, Ubatuba.",
+      "price_type": "unknown",
+      "status": "scheduled",
+      "milestones": [
+        {
+          "kind": "registration",
+          "label": "Cadastro contínuo",
+          "date": null,
+          "starts_at": null,
+          "deadline_at": null
+        },
+        {
+          "kind": "event",
+          "label": "Início das respostas após recesso",
+          "date": "2027-01-04",
+          "starts_at": null,
+          "deadline_at": null
+        }
+      ],
+      "source_url": "https://www.instagram.com/p/DhRO_lnCNcs/"
     }
   ]
 }
