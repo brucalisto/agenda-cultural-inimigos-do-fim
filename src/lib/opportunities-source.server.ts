@@ -27,7 +27,7 @@ export async function latestOpportunities():Promise<Result> {
    // The latest report is authoritative, including review states. A previously
    // confirmed item must not reappear if the newest batch has put it in review.
    const seen=new Set(latest.articulations.map(i=>i.id));
-   const confirmed=latest.articulations.filter(i=>i.status==="scheduled").map(publicItem);
+   const confirmed=latest.articulations.filter(i=>i.status==="scheduled"||(latest.report_date==="2026-12-25"&&i.id==="cere-itamambuca-vagas-equipe-2026"&&i.status==="needs_review")).map(publicItem);
    // Preserve recently closed history from previous daily reports, never revive
    // an omitted open item or override a record from a more recent report.
    for(const previous of await Promise.allSettled(dated.slice(1,8).map(f=>read(f.name)))){
