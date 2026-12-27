@@ -52,6 +52,7 @@ import {
 } from "@/lib/event-datetime";
 
 import { eventPriceFilterKind, formatEventPrice } from "@/lib/event-price";
+import { groupAgendaMonths, defaultAgendaMonth } from "@/lib/agenda-months";
 
 export const publicAgendaHead = () => ({
   meta: [{ title: "Agenda Cultural | Trama" }],
@@ -758,6 +759,7 @@ export function PublicAgenda() {
   const [view, setView] = useState<ViewMode>("list");
   const [today, setToday] = useState(todayEventDateKey);
   const [listDisclosure, setListDisclosure] = useState<{ scope: string; openDate: string | null } | null>(null);
+  const [monthDisclosure, setMonthDisclosure] = useState<{ scope: string; overrides: Record<string, boolean> } | null>(null);
   const [month, setMonth] = useState(() => {
     const today = todayEventDateKey();
     const date = new Date(`${today}T12:00:00`);
@@ -861,7 +863,11 @@ export function PublicAgenda() {
   );
 
   const disclosureScope = JSON.stringify([today, query, city, category, price, appliedFrom, appliedTo, includePast]);
-  const firstUpcomingDate = grouped.find(([key]) => key >= today)?.[0] ?? null;
+  const groupedMonths = useMemo(() => groupAgendaMonths(grouped), [grouped]);
+  const monthOverrides = monthDisclosure?.scope === disclosureScope ? monthDisclosure.overrides : {};
+  const defaultMonth = defaultAgendaMonth(groupedMonths, today, Boolean(query || city !== "all" || category !== "all" || price !== "all" || appliedFrom || appliedTo || includePast));
+  const firstUpcomingDate = grouped.find(([key]) => key >= today && key.slice(0, 7) === today.slice(0, 7))?.[0]
+    ?? (appliedFrom && appliedFrom === appliedTo ? grouped[0]?.[0] ?? null : null);
   const requestedOpen = listDisclosure?.scope === disclosureScope ? listDisclosure.openDate : firstUpcomingDate;
   const openedDate = requestedOpen !== null && !grouped.some(([key]) => key === requestedOpen)
     ? firstUpcomingDate
@@ -1053,39 +1059,68 @@ export function PublicAgenda() {
 
         {!loading && filtered.length && view === "list" ? (
           <div className="space-y-2.5">
-            {grouped.map(([key, items]) => {
-              const expanded = openedDate === key;
-              const id = `agenda-dia-${key}`;
+            {groupedMonths.map(({ key: monthKey, days }) => {
+              const isOpen = monthOverrides[monthKey] ?? (monthKey === defaultMonth);
+              const monthId = `agenda-mes-${monthKey}`;
               return (
-                <section key={key} className="overflow-hidden rounded-xl border border-[#dfd0bb] bg-white">
+                <section key={monthKey} className="space-y-2.5">
                   <h3>
                     <button
                       type="button"
-                      id={`${id}-toggle`}
-                      aria-expanded={expanded}
-                      aria-controls={`${id}-events`}
-                      onClick={() => setListDisclosure({ scope: disclosureScope, openDate: expanded ? null : key })}
-                      className="flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left transition hover:bg-[#fff5e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--trama-urucum)] sm:gap-3 sm:px-4"
+                      id={`${monthId}-toggle`}
+                      aria-expanded={isOpen}
+                      aria-controls={`${monthId}-days`}
+                      onClick={() => setMonthDisclosure({ scope: disclosureScope, overrides: { ...monthOverrides, [monthKey]: !isOpen } })}
+                      className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-[#d2b782] bg-[#fff0cf] px-3 py-3 text-left text-[#672b1f] transition hover:bg-[#fae2a6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--trama-urucum)] sm:gap-3 sm:px-4"
                     >
-                      <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[#a43a28] sm:size-5" />
-                      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm sm:text-base">
-                        {key === today ? <span className="font-black text-[var(--trama-urucum-escuro)]">Hoje</span> : null}
-                        <time dateTime={key} className="font-extrabold first-letter:uppercase">
-                          {formatEventDate(key, { weekday: "long", day: "numeric", month: "long" })}
-                        </time>
+                      <CalendarDays aria-hidden="true" className="size-5 shrink-0" />
+                      <span className="min-w-0 flex-1 text-base font-black capitalize sm:text-lg">
+                        {formatEventDate(`${monthKey}-01`, { month: "long", year: "numeric" })}
                       </span>
-                      <span className="shrink-0 rounded-full bg-[#fff0cf] px-2 py-1 text-xs font-bold text-[#672b1f]">
-                        {items.length} {items.length === 1 ? "evento" : "eventos"}
+                      <span className="shrink-0 text-xs font-bold sm:text-sm">
+                        {days.length} {days.length === 1 ? "dia com eventos" : "dias com eventos"}
                       </span>
-                      {expanded ? <Minus aria-hidden="true" className="size-4 shrink-0 text-[var(--trama-urucum-escuro)] sm:size-5" /> : <Plus aria-hidden="true" className="size-4 shrink-0 text-[var(--trama-urucum-escuro)] sm:size-5" />}
+                      {isOpen ? <Minus aria-hidden="true" className="size-5 shrink-0" /> : <Plus aria-hidden="true" className="size-5 shrink-0" />}
                     </button>
                   </h3>
-                  <div id={`${id}-events`} aria-labelledby={`${id}-toggle`} hidden={!expanded}>
-                    {expanded ? (
-                      <div className="space-y-2 border-t border-[#efe4d6] bg-[#fffcf7] p-2 sm:p-3">
-                        {items.map((event) => <EventRow key={event.id} event={event} day={key} onSelect={setSelected} />)}
-                      </div>
-                    ) : null}
+                  <div id={`${monthId}-days`} aria-labelledby={`${monthId}-toggle`} hidden={!isOpen} className="space-y-2.5">
+                    {isOpen ? days.map(([key, items]) => {
+                        const expanded = openedDate === key;
+                        const id = `agenda-dia-${key}`;
+                        return (
+                          <section key={key} className="overflow-hidden rounded-xl border border-[#dfd0bb] bg-white">
+                            <h4>
+                              <button
+                                type="button"
+                                id={`${id}-toggle`}
+                                aria-expanded={expanded}
+                                aria-controls={`${id}-events`}
+                                onClick={() => setListDisclosure({ scope: disclosureScope, openDate: expanded ? null : key })}
+                                className="flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left transition hover:bg-[#fff5e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--trama-urucum)] sm:gap-3 sm:px-4"
+                              >
+                                <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[#a43a28] sm:size-5" />
+                                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm sm:text-base">
+                                  {key === today ? <span className="font-black text-[var(--trama-urucum-escuro)]">Hoje</span> : null}
+                                  <time dateTime={key} className="font-extrabold first-letter:uppercase">
+                                    {formatEventDate(key, { weekday: "long", day: "numeric", month: "long" })}
+                                  </time>
+                                </span>
+                                <span className="shrink-0 rounded-full bg-[#fff0cf] px-2 py-1 text-xs font-bold text-[#672b1f]">
+                                  {items.length} {items.length === 1 ? "evento" : "eventos"}
+                                </span>
+                                {expanded ? <Minus aria-hidden="true" className="size-4 shrink-0 text-[var(--trama-urucum-escuro)] sm:size-5" /> : <Plus aria-hidden="true" className="size-4 shrink-0 text-[var(--trama-urucum-escuro)] sm:size-5" />}
+                              </button>
+                            </h4>
+                            <div id={`${id}-events`} aria-labelledby={`${id}-toggle`} hidden={!expanded}>
+                              {expanded ? (
+                                <div className="space-y-2 border-t border-[#efe4d6] bg-[#fffcf7] p-2 sm:p-3">
+                                  {items.map((event) => <EventRow key={event.id} event={event} day={key} onSelect={setSelected} />)}
+                                </div>
+                              ) : null}
+                            </div>
+                          </section>
+                        );
+                    }) : null}
                   </div>
                 </section>
               );
