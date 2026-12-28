@@ -80,6 +80,16 @@ export default {
         headers: { Location: `/formacao-e-fomento${url.search}` },
       });
     }
+    // Public read only: client-side navigation must not hit the generic
+    // server-function endpoint, which is intentionally blocked below.
+    if (url.pathname === "/api/public/opportunities") {
+      if (!read) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+      const { latestOpportunities } = await import("./lib/opportunities-source.server");
+      const result = await latestOpportunities();
+      return new Response(request.method === "HEAD" ? null : JSON.stringify(result), {
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15, stale-while-revalidate=60" },
+      });
+    }
     if (import.meta.env.VITE_TRAMA_DESIGN_PREVIEW === "1") {
       const agendaReadOnly = import.meta.env.VITE_TRAMA_AGENDA_READ_ONLY === "1";
       if (agendaReadOnly) {

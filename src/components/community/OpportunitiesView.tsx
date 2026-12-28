@@ -1,4 +1,5 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { loadPublicOpportunities } from "@/lib/opportunities-client";
 import { useEffect, useRef, useState } from "react";
 import { AgendaLaunchHeader } from "./AgendaLaunchHeader";
 import { EcosystemFooter } from "./EcosystemHeader";
@@ -7,10 +8,12 @@ import { categories, highlights, matchesCity, normalize, projectBatch, projectRe
 import { assets } from "@/data/opportunities-art";
 import "./opportunities.css";
 
-export const loadOpportunities=createServerFn({method:"GET"}).handler(async()=>{
- const {latestOpportunities}=await import("@/lib/opportunities-source.server");
- return latestOpportunities();
-});
+export const loadOpportunities = createIsomorphicFn()
+ .server(async () => {
+  const { latestOpportunities } = await import("@/lib/opportunities-source.server");
+  return latestOpportunities();
+ })
+ .client(() => loadPublicOpportunities());
 const art=(i:Opportunity)=>assets[i.id]??assets[i.group];
 const cities=["Caraguatatuba","São Sebastião","Ilhabela","Ubatuba","online"];
 const openLabel=(n:number)=>n+" "+(n===1?"aberta":"abertas");
